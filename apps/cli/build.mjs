@@ -13,3 +13,14 @@ await build({
   legalComments: 'none',
   logLevel: 'warning',
 });
+
+// Test helper, not shipped as part of the CLI: a local fake OpenTimestamps calendar.
+await build({
+  entryPoints: ['test-support/fake-calendar-server.ts'],
+  bundle: true,
+  platform: 'node',
+  target: 'node22',
+  format: 'cjs',
+  outfile: 'dist/fake-calendar.cjs',
+  logLevel: 'warning',
+});

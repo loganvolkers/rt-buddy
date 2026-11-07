@@ -1,0 +1,19 @@
+appId: org.rtbuddy.app
+name: selftest
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: button-privacy-and-help
+- scrollUntilVisible:
+    element:
+      id: button-diagnostics
+- tapOn:
+    id: button-diagnostics
+- tapOn:
+    id: button-run-self-test
+- extendedWaitUntil:
+    visible: "Self-test (passed|failed)"
+    timeout: 600000
+- takeScreenshot: selftest-result
+- assertVisible: "Self-test passed"

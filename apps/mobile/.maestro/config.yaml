@@ -1,0 +1,12 @@
+# Maestro end-to-end flows for RT Buddy. Each flow starts from a clean app.
+# Run locally with a device or emulator attached:  maestro test apps/mobile/.maestro
+flows:
+  - "*.yaml"
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - selftest
+    - capture-and-export
+    - audio
+    - restore-cli-backup
+    - stamp-live

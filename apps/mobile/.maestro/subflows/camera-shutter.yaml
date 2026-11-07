@@ -1,0 +1,20 @@
+# Drives the emulator's stock camera app when launched for a capture intent.
+appId: com.android.camera2
+---
+- extendedWaitUntil:
+    visible:
+      id: "com.android.camera2:id/shutter_button"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "NEXT"
+    commands:
+      - tapOn: "NEXT"
+- tapOn:
+    id: "com.android.camera2:id/shutter_button"
+- extendedWaitUntil:
+    visible:
+      id: "com.android.camera2:id/done_button"
+    timeout: 20000
+- tapOn:
+    id: "com.android.camera2:id/done_button"

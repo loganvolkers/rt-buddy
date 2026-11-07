@@ -1,0 +1,33 @@
+# Uses the real OpenTimestamps calendars from the phone (only hashes are sent).
+appId: org.rtbuddy.app
+name: stamp-live
+tags:
+  - network
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    file: subflows/new-case.yaml
+    env:
+      TITLE: "Live stamp"
+- tapOn:
+    id: button-write-a-note
+- tapOn:
+    id: field-note
+- inputText: "Live timestamp check."
+- hideKeyboard
+- tapOn:
+    id: button-save-note
+- extendedWaitUntil:
+    visible: "Evidence #1"
+    timeout: 30000
+- back
+- scrollUntilVisible:
+    element:
+      id: button-timestamp-now
+- tapOn:
+    id: button-timestamp-now
+- extendedWaitUntil:
+    visible: "Timestamped 1 item.*"
+    timeout: 90000
+- assertVisible: "Timestamp pending"

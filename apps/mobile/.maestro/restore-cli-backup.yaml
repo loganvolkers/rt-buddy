@@ -1,0 +1,35 @@
+# Restores a backup made by the rtb CLI (pushed to Downloads by e2e/run.sh),
+# proving the case format moves from computer to phone.
+appId: org.rtbuddy.app
+name: restore-cli-backup
+---
+- launchApp:
+    clearState: true
+- scrollUntilVisible:
+    element:
+      id: button-restore-a-case-from-a-backup
+- tapOn:
+    id: button-restore-a-case-from-a-backup
+- tapOn:
+    id: field-passphrase-of-the-backup
+- inputText: "e2e backup passphrase"
+- hideKeyboard
+- tapOn:
+    id: button-choose-backup-file
+- runFlow:
+    when:
+      notVisible: "rtb-e2e-backup.zip"
+    commands:
+      - tapOn:
+          text: "Show roots"
+          optional: true
+      - tapOn:
+          text: "Downloads"
+          optional: true
+- tapOn: "rtb-e2e-backup.zip"
+- extendedWaitUntil:
+    visible: "Made with the CLI"
+    timeout: 60000
+- scrollUntilVisible:
+    element: ".*Lease agreement.*"
+- assertVisible: "Timestamp confirmed"

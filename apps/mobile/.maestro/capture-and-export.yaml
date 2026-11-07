@@ -1,0 +1,83 @@
+appId: org.rtbuddy.app
+name: capture-and-export
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow:
+    file: subflows/new-case.yaml
+    env:
+      TITLE: "Heat not working"
+
+# A written note
+- tapOn:
+    id: button-write-a-note
+- tapOn:
+    id: field-title
+- inputText: "Call with landlord"
+- tapOn:
+    id: field-note
+- inputText: "Landlord said the heat would be fixed next week."
+- tapOn:
+    id: field-why-it-matters
+- inputText: "Shows I reported the problem"
+- hideKeyboard
+- tapOn:
+    id: button-save-note
+- extendedWaitUntil:
+    visible: "Evidence #1"
+    timeout: 30000
+- back
+
+# A photo from the camera
+- scrollUntilVisible:
+    element:
+      id: button-take-a-photo
+    direction: UP
+- tapOn:
+    id: button-take-a-photo
+- runFlow: subflows/camera-shutter.yaml
+- extendedWaitUntil:
+    visible: "Evidence #2"
+    timeout: 60000
+- tapOn:
+    id: field-title
+- eraseText: 20
+- inputText: "Cold radiator"
+- tapOn:
+    id: field-what-it-shows
+- inputText: "Radiator in the bedroom is cold to the touch."
+- tapOn:
+    id: field-why-it-matters
+- inputText: "Shows the heat is still not working"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: button-save
+- tapOn:
+    id: button-save
+- assertVisible: "Saved."
+- back
+
+# Timeline shows both items, not yet timestamped
+- scrollUntilVisible:
+    element: ".*Cold radiator.*"
+- assertVisible: ".*Call with landlord.*"
+- assertVisible: "Not timestamped yet"
+
+# Export goes to the share sheet
+- scrollUntilVisible:
+    element:
+      id: button-check-and-export-evidence-package
+- tapOn:
+    id: button-check-and-export-evidence-package
+- assertVisible: "Evidence package"
+- scrollUntilVisible:
+    element: "Export (a draft )?package"
+- tapOn: "Export (a draft )?package"
+- extendedWaitUntil:
+    visible: ".*(Save or send the evidence package|Share|Nearby).*"
+    timeout: 60000
+- takeScreenshot: share-sheet
+- back

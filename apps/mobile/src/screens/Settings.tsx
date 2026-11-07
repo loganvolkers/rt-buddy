@@ -113,7 +113,7 @@ export function BackupScreen({ route, navigation }: NativeStackScreenProps<RootS
   );
 }
 
-export function AboutScreen() {
+export function AboutScreen({ navigation }: NativeStackScreenProps<RootStack, 'About'>) {
   const links = defaultRules.links;
   return (
     <Screen>
@@ -134,6 +134,7 @@ export function AboutScreen() {
       <Button kind="secondary" label="RTB evidence rules" onPress={() => Linking.openURL(links.rtbEvidence!)} />
       <Button kind="secondary" label="Tenant Resource & Advisory Centre (TRAC)" onPress={() => Linking.openURL(links.trac!)} />
       <Body muted>RT Buddy is free, open-source software (MIT licence).</Body>
+      <Button kind="secondary" label="Diagnostics" hint="Checks this phone can process evidence" onPress={() => navigation.navigate('Diagnostics')} />
     </Screen>
   );
 }

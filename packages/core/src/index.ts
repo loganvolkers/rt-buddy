@@ -15,3 +15,4 @@ export * from './size';
 export * from './vault';
 export * from './exif';
 export * from './backup';
+export * from './selftest';

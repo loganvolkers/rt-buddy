@@ -1,0 +1,16 @@
+appId: org.rtbuddy.app
+---
+- tapOn:
+    id: button-start-a-new-case
+- tapOn:
+    id: field-name-for-this-case
+- inputText: ${TITLE}
+- tapOn:
+    id: field-rtb-file-number
+- inputText: "910001234"
+- hideKeyboard
+- tapOn:
+    id: button-create-case
+- extendedWaitUntil:
+    visible: "Add evidence"
+    timeout: 30000

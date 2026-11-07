@@ -3,6 +3,15 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { StampStatus } from '@rt-buddy/core';
 
+/** Stable test id from a label, e.g. "Why it matters" -> "why-it-matters". */
+export function slugId(label: string): string {
+  return label
+    .toLowerCase()
+    .replace(/\(.*?\)/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
 export function useColors() {
   const dark = useColorScheme() === 'dark';
   return dark
@@ -61,6 +70,7 @@ export function Button({
   const fg = kind === 'primary' ? c.accentFg : kind === 'danger' ? c.danger : c.accent;
   return (
     <Pressable
+      testID={`button-${slugId(label)}`}
       accessibilityRole="button"
       accessibilityLabel={label}
       {...(hint ? { accessibilityHint: hint } : {})}
@@ -84,6 +94,7 @@ export function Field({ label, help, ...input }: { label: string; help?: string 
       <Text style={[styles.label, { color: c.fg }]}>{label}</Text>
       {help ? <Text style={[styles.help, { color: c.muted }]}>{help}</Text> : null}
       <TextInput
+        testID={`field-${slugId(label)}`}
         accessibilityLabel={label}
         {...(help ? { accessibilityHint: help } : {})}
         placeholderTextColor={c.muted}

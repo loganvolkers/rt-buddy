@@ -1,0 +1,34 @@
+appId: org.rtbuddy.app
+name: audio
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow:
+    file: subflows/new-case.yaml
+    env:
+      TITLE: "Noise complaint"
+- tapOn:
+    id: button-record-audio
+- tapOn:
+    id: button-start-recording
+- extendedWaitUntil:
+    visible: "Recording… 00:0[3-9]"
+    timeout: 15000
+- tapOn:
+    id: button-stop-and-save
+- extendedWaitUntil:
+    visible: "Evidence #1"
+    timeout: 30000
+- assertVisible: "Key moments"
+- tapOn:
+    id: field-time
+- inputText: "00:02"
+- tapOn:
+    id: field-what-happens-at-that-time
+- inputText: "Loud music starts"
+- hideKeyboard
+- tapOn:
+    id: button-add-time-code
+- assertVisible: "00:02 — Loud music starts"

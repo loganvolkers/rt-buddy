@@ -1,0 +1,3 @@
+android.permission.CAMERA
+android.permission.INTERNET
+android.permission.RECORD_AUDIO

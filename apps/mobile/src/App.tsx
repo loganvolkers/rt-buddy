@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AudioScreen, NoteScreen } from './screens/Capture';
 import { CaseScreen } from './screens/Case';
 import { CasesScreen, NewCaseScreen } from './screens/Cases';
+import { DiagnosticsScreen } from './screens/Diagnostics';
 import { ExportScreen } from './screens/Export';
 import { ItemScreen } from './screens/Item';
 import { AboutScreen, BackupScreen, RtbDetailsScreen } from './screens/Settings';
@@ -23,6 +24,7 @@ export type RootStack = {
   RtbDetails: { id: string };
   Backup: { id?: string };
   About: undefined;
+  Diagnostics: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStack>();
@@ -51,6 +53,7 @@ export default function App() {
             <Stack.Screen name="RtbDetails" component={RtbDetailsScreen} options={{ title: 'RTB details' }} />
             <Stack.Screen name="Backup" component={BackupScreen} options={{ title: 'Back up or restore' }} />
             <Stack.Screen name="About" component={AboutScreen} options={{ title: 'Privacy and help' }} />
+            <Stack.Screen name="Diagnostics" component={DiagnosticsScreen} options={{ title: 'Diagnostics' }} />
           </Stack.Navigator>
         </NavigationContainer>
       </VaultProvider>
