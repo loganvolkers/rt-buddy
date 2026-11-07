@@ -1,5 +1,5 @@
 import { sha256 } from '@noble/hashes/sha2.js';
-import { bytesToHex, concatBytes, hexToBytes } from '../bytes';
+import { bytesToHex, concatBytes, hexToBytes, utf8ToBytes } from '../bytes';
 import type { HttpFetch } from './client';
 import { Timestamp } from './timestamp';
 
@@ -49,7 +49,7 @@ export class FakeCalendarNetwork {
     const m = /^\/timestamp\/([0-9a-f]+)$/.exec(path);
     if (init.method === 'GET' && m) {
       const up = this.upgrades.get(m[1]!);
-      return up ? reply(200, up) : reply(404, new TextEncoder().encode('Pending confirmation in Bitcoin blockchain'));
+      return up ? reply(200, up) : reply(404, utf8ToBytes('Pending confirmation in Bitcoin blockchain'));
     }
     return reply(404);
   };
