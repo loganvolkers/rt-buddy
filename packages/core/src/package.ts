@@ -103,6 +103,7 @@ export function buildSummaryDoc(manifest: CaseManifest, files: PackageFileEntry[
         ['Evidence rules used', `${rules.authority}, version ${rules.version}`],
       ],
     },
+    { type: 'h2', text: 'Evidence files' },
   ];
   for (const f of files) {
     const rows: [string, string][] = [

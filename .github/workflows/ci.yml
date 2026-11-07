@@ -8,8 +8,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
+    name: Typecheck and unit tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,3 +31,32 @@ jobs:
       - name: Android JS bundle builds
         working-directory: apps/mobile
         run: npx expo export --platform android --output-dir dist
+
+  cli-black-box:
+    name: CLI black-box tests (bats)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install outside verifiers and tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg poppler-utils qpdf
+          pip install opentimestamps-client==0.8.0
+      - name: Allow network namespaces (used to prove offline commands make no network calls)
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium for the accessibility checks
+        run: pnpm --filter @rt-buddy/cli exec playwright install --with-deps chromium
+      - name: bats
+        working-directory: apps/cli
+        env:
+          RTB_SLOW_TESTS: '1'
+        run: ../../node_modules/.bin/bats --print-output-on-failure test/bats
