@@ -39,10 +39,21 @@ node apps/cli/dist/fake-calendar.cjs --port 7777
 
 Then use `RTB_CALENDARS=http://127.0.0.1:7777/a,http://127.0.0.1:7777/b`, and `curl -X POST http://127.0.0.1:7777/__mine` to "mine" a block.
 
+## Screenshot baselines
+
+The Storybook check compares every story, in light and dark mode, with images in `apps/mobile/storybook-tests/__screenshots__`. After an intended UI change, refresh them in one of two ways:
+
+- **In CI (no Docker needed):** add the label `update-screenshots` to the pull request. A workflow regenerates the images in the Playwright container, commits them to the branch and re-runs CI. Review the changed images in the PR diff.
+- **Locally with Docker:** `bash apps/mobile/storybook-tests/update-baselines.sh` (after `pnpm --filter @rt-buddy/mobile storybook:build`).
+
+Never regenerate them outside the container: fonts render slightly differently and the check would fail in CI.
+
 ## CI workflows
 
 - **CI** (every push and PR): typecheck, all unit and end-to-end tests, the Android JS bundle, and the bats suite with all outside verifiers.
 - **Android** (changes to the app, core or CLI; nightly): release APK, permission and tracker checks, then Maestro on a KVM-accelerated emulator. On failure the log shows the screen's elements; results, logcat and screenshots are uploaded as artifacts.
+- **Storybook** (part of CI): every story renders without errors, passes axe in light and dark mode, and matches its screenshot.
+- **Update screenshots** (label `update-screenshots` or manual): regenerates the baselines.
 - **Firebase Test Lab** (after each successful Android run on `main`): the same APK on real phones. Skipped until set up.
 
 ## Setting up Firebase Test Lab

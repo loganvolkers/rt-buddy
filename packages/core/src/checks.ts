@@ -106,7 +106,12 @@ export function checkPackage(manifest: CaseManifest, rules: RtbRules, opts: { ha
     if (status === 'pending') add('info', 'pending', `Item ${item.seq}: timestamp is waiting for a Bitcoin block (usually a few hours). Upgrade before exporting for a complete proof.`, item);
     if (attestationIsStale(item)) add('info', 'stale-attestation', `Item ${item.seq}: the title or description changed after it was signed. The signed record keeps the earlier text; you can sign again if you want it updated.`, item);
   }
-  return issues;
+  // Most severe first, then by evidence number, so the things to fix lead.
+  const rank: Record<Severity, number> = { error: 0, warning: 1, info: 2 };
+  return issues
+    .map((issue, i) => ({ issue, i }))
+    .sort((a, b) => rank[a.issue.severity] - rank[b.issue.severity] || (a.issue.seq ?? 0) - (b.issue.seq ?? 0) || a.i - b.i)
+    .map(({ issue }) => issue);
 }
 
 export function hasErrors(issues: PackageIssue[]): boolean {
