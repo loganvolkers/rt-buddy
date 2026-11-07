@@ -1,5 +1,5 @@
 import { Zip, ZipPassThrough } from 'fflate';
-import { loadCase } from './case';
+import { formatTimecode, loadCase, parseTimecode } from './case';
 import { utf8ToBytes } from './bytes';
 import { type PackageIssue, type PlannedFile, checkPackage, planPackage } from './checks';
 import { type Doc, renderHtml, renderPdf } from './docs';
@@ -65,6 +65,21 @@ function stampLabel(ots: PackageFileEntry['ots']): string {
   }
   if (ots.status === 'pending') return 'Submitted to OpenTimestamps; Bitcoin confirmation pending';
   return 'Not timestamped';
+}
+
+/**
+ * Time codes for one planned file. For a part of a split recording, keep only
+ * the key points inside that part and give times relative to the part, with
+ * the time in the full recording alongside.
+ */
+export function keyPointsFor(p: PlannedFile): { at: string; note: string }[] {
+  const src = p.source as { reason?: string; startSeconds?: number; durationSeconds?: number };
+  if (src.reason !== 'split' || src.startSeconds === undefined) return p.item.keyPoints;
+  const start = src.startSeconds;
+  const end = src.durationSeconds !== undefined ? start + src.durationSeconds : Infinity;
+  return p.item.keyPoints
+    .filter((k) => parseTimecode(k.at) >= start && parseTimecode(k.at) < end)
+    .map((k) => ({ at: formatTimecode(parseTimecode(k.at) - start), note: `${k.note} (at ${k.at} in the full recording)` }));
 }
 
 function itemNumber(p: PlannedFile): string {
@@ -376,7 +391,7 @@ export async function exportPackage(fs: FileSystemPort, root: string, opts: Expo
       description: p.item.description,
       significance: p.item.significance,
       capturedAt: p.item.capturedAt,
-      keyPoints: p.item.keyPoints,
+      keyPoints: keyPointsFor(p),
       attestation: { file: attFile, uid: att.uid, signer: manifest.signer.address },
       ots: { ...(otsFile ? { file: otsFile } : {}), status: att.ots.status, ...(att.ots.bitcoin ? { bitcoin: att.ots.bitcoin } : {}) },
       ...(derivedFrom ? { derivedFrom } : {}),

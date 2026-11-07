@@ -255,7 +255,7 @@ describe('package rules', () => {
     const big = new Uint8Array(nodeRandom(2500));
     const item = await addEvidence(fs, ROOT, { source: bytesOf(big), originalName: 'long.mp4', title: 'Noise at night', description: 'd', significance: 's', keyPoints: [{ at: '1:02:03', note: 'Loud music' }] }, secrets);
     for (let i = 0; i < 3; i++) {
-      await addDerivedFile(fs, ROOT, item.id, { source: bytesOf(big.subarray(i * 900, (i + 1) * 900)), name: `long-part${i + 1}.mp4`, reason: 'split', tool: 'test', part: i + 1, partCount: 3 }, secrets);
+      await addDerivedFile(fs, ROOT, item.id, { source: bytesOf(big.subarray(i * 900, (i + 1) * 900)), name: `long-part${i + 1}.mp4`, reason: 'split', tool: 'test', part: i + 1, partCount: 3, startSeconds: i * 1800, durationSeconds: 1800 }, secrets);
     }
     const m = await loadCase(fs, ROOT);
     const plan = planPackage(m, rules);
@@ -269,6 +269,7 @@ describe('package rules', () => {
     const res = await exportPackage(fs, ROOT, { outDir: '/out', outFs: out, rules, allowErrors: true });
     expect(res.manifest.files.map((f) => f.number)).toEqual(['1 (part 1 of 3)', '1 (part 2 of 3)', '1 (part 3 of 3)']);
     expect(res.manifest.files[0]!.derivedFrom).toMatchObject({ reason: 'split', sha256: sha(big) });
+    expect(res.manifest.files.map((f) => f.keyPoints)).toEqual([[], [], [{ at: '02:03', note: 'Loud music (at 1:02:03 in the full recording)' }]]);
     const v = await verifyCase(fs, ROOT);
     expect(v[0]!.ok).toBe(true);
     expect(v[0]!.attestations).toHaveLength(4);

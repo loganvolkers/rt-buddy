@@ -58,6 +58,14 @@ export function parseTimecode(at: string): number {
   return parts.reduce((acc, n) => acc * 60 + n, 0);
 }
 
+export function formatTimecode(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(s / 3600);
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
 // ---------------------------------------------------------------------------
 // Case lifecycle
 
@@ -348,6 +356,8 @@ export interface AddDerivedInput {
   tool: string;
   part?: number;
   partCount?: number;
+  startSeconds?: number;
+  durationSeconds?: number;
 }
 
 /**
@@ -374,6 +384,8 @@ export async function addDerivedFile(fs: FileSystemPort, root: string, ref: stri
     fromSha256: item.original.sha256,
     tool: input.tool,
     ...(input.part ? { part: input.part, partCount: input.partCount ?? 1 } : {}),
+    ...(input.startSeconds !== undefined ? { startSeconds: input.startSeconds } : {}),
+    ...(input.durationSeconds !== undefined ? { durationSeconds: input.durationSeconds } : {}),
     createdAt: nowIso(),
     attestations: [],
   };

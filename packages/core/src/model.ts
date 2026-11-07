@@ -61,6 +61,9 @@ export interface DerivedFile extends FileRef {
   /** 1-based part number when an original was split. */
   part?: number;
   partCount?: number;
+  /** For split recordings: where this part starts in the original, and how long it is. */
+  startSeconds?: number;
+  durationSeconds?: number;
   createdAt: string;
   attestations: AttestationRecord[];
 }

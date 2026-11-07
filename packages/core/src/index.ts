@@ -13,3 +13,4 @@ export * from './rules';
 export * from './secrets';
 export * from './size';
 export * from './vault';
+export * from './exif';
