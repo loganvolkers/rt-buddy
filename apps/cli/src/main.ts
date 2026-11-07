@@ -21,6 +21,7 @@ import {
   formatBytes,
   guessKind,
   hasErrors,
+  importCaseBackup,
   isCaseFolder,
   itemStampStatus,
   loadCase,
@@ -37,6 +38,7 @@ import {
   updateRtbDetails,
   upgradeCase,
   verifyCase,
+  writeCaseBackup,
   zipDirectory,
 } from '@rt-buddy/core';
 import { fitItem, haveFfmpeg } from './fit';
@@ -177,6 +179,31 @@ export function buildProgram(): Command {
         console.log('Saved.');
       } else s = await unlockCase(fs, dir, { passphrase });
       if (opts.show) console.log(`RTB file number: ${s.rtbFileNumber ?? '(none)'}\nDispute access code: ${s.disputeAccessCode ?? '(none)'}`);
+    });
+
+  caseCmd
+    .command('backup <zip>')
+    .description('write a portable backup (open format; secrets sealed with a backup passphrase) to move a case to the phone or cloud storage')
+    .action(async (zip: string, _o, cmd: Command) => {
+      const dir = await requireCase(cmd);
+      const passphrase = await getPassphrase();
+      const backupPass = process.env.RTB_BACKUP_PASSPHRASE ?? (await getPassphrase({ confirm: true, reason: 'Passphrase for the backup' }));
+      await writeCaseBackup(fs, dir, { passphrase }, { fs, path: resolve(zip) }, backupPass, { folderName: basename(dir) });
+      console.log(`Backup written to ${resolve(zip)} (${formatBytes((await stat(resolve(zip))).size)}).`);
+      console.log('It contains your evidence unencrypted (only the RTB details and signing key are sealed). Store it somewhere you trust.');
+    });
+
+  caseCmd
+    .command('import <zip>')
+    .description('restore a case backup made by the app or "rtb case backup"')
+    .option('-d, --dir <folder>', 'where to put the case (default: ./<name of the case>)')
+    .action(async (zip: string, opts, cmd: Command) => {
+      const backupPass = process.env.RTB_BACKUP_PASSPHRASE ?? (await getPassphrase({ reason: 'Backup passphrase' }));
+      const passphrase = await getPassphrase({ confirm: !process.env.RTB_PASSPHRASE, reason: 'Choose a passphrase for this case on this computer' });
+      const target = resolve(opts.dir ?? (cmd.optsWithGlobals() as GlobalOpts).case ?? basename(zip).replace(/\.zip$/i, ''));
+      const m = await importCaseBackup(fs.readStream(resolve(zip)), fs, target, backupPass, { passphrase });
+      const ok = (await verifyCase(fs, target)).every((r) => r.ok);
+      console.log(`Restored "${m.title}" (${m.items.length} items) to ${target}. Verification: ${ok ? 'all files check out' : 'PROBLEMS — run rtb verify'}.`);
     });
 
   // --- evidence ---------------------------------------------------------------

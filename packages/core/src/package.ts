@@ -1,4 +1,4 @@
-import { Zip, ZipPassThrough } from 'fflate';
+import { zipEntries } from './backup';
 import { formatTimecode, loadCase, parseTimecode } from './case';
 import { utf8ToBytes } from './bytes';
 import { type PackageIssue, type PlannedFile, checkPackage, planPackage } from './checks';
@@ -444,32 +444,8 @@ export async function zipDirectory(fs: FileSystemPort, dir: string, outPath: str
   const out = opts.outFs ?? fs;
   const files = await listFilesRecursive(fs, dir);
   const prefix = opts.rootName ? `${opts.rootName.replace(/\/+$/, '')}/` : '';
-  async function* stream(): AsyncGenerator<Uint8Array> {
-    const queue: Uint8Array[] = [];
-    let error: Error | null = null;
-    const zip = new Zip((err, data) => {
-      if (err) error = err;
-      else queue.push(data);
-    });
-    const drain = function* () {
-      if (error) throw error;
-      while (queue.length) yield queue.shift()!;
-    };
-    for (const rel of files) {
-      const entry = new ZipPassThrough(prefix + rel);
-      if (opts.mtime) entry.mtime = opts.mtime;
-      zip.add(entry);
-      for await (const chunk of fs.readStream(joinPath(dir, rel))) {
-        entry.push(chunk);
-        yield* drain();
-      }
-      entry.push(new Uint8Array(0), true);
-      yield* drain();
-    }
-    zip.end();
-    yield* drain();
-  }
-  await out.writeStream(outPath, stream());
+  const entries = files.map((rel) => ({ name: prefix + rel, open: () => fs.readStream(joinPath(dir, rel)) }));
+  await out.writeStream(outPath, zipEntries(entries, opts.mtime));
 }
 
 export function packageFolderName(rtbFileNumber: string | undefined, when: Date, timeZone: string): string {

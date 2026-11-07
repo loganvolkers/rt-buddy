@@ -138,6 +138,17 @@ describe.skipIf(!hasFfmpeg)('rtb end to end on a folder of photos', () => {
       expect(readFileSync(f).includes('ACCESS-XYZ')).toBe(false);
     }
 
+    // Backup and restore (how a case moves between computer and phone).
+    process.env.RTB_BACKUP_PASSPHRASE = 'backup passphrase';
+    try {
+      await rtb([...C, 'case', 'backup', join(work, 'heat.zip')]);
+      const restored = await rtb(['case', 'import', join(work, 'heat.zip'), '--dir', join(work, 'restored')]);
+      expect(restored).toContain('all files check out');
+      expect((await rtb(['-C', join(work, 'restored'), 'list'])).match(/^#\d/gm)).toHaveLength(4);
+    } finally {
+      delete process.env.RTB_BACKUP_PASSPHRASE;
+    }
+
     // Wrong passphrase is refused.
     const bad = await exec('node', [CLI, ...C, 'add', join(photos, 'IMG_0001.jpg')], { env: { ...process.env, RTB_PASSPHRASE: 'wrong' } }).catch((e) => e);
     expect(String(bad.stderr)).toContain('wrong passphrase');
