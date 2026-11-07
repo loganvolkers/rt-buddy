@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import { defaultRules, importCaseBackup, loadCase, updateRtbDetails, verifyCase, writeCaseBackup } from '@rt-buddy/core';
 import type { RootStack } from '../App';
-import { readUri } from '../expo-fs';
 import { caseRoot, caseSecrets, newCaseId, useVault } from '../state';
 import { Body, Busy, Button, Field, Heading, Notice, Screen, Title } from '../ui';
 
@@ -83,7 +82,7 @@ export function BackupScreen({ route, navigation }: NativeStackScreenProps<RootS
     setBusy('Restoring…');
     try {
       const newId = newCaseId();
-      const m = await importCaseBackup(readUri(res.assets[0].uri), vault.fs, caseRoot(newId), pass, { key: vault.key });
+      const m = await importCaseBackup(vault.readExternal(res.assets[0].uri), vault.fs, caseRoot(newId), pass, { key: vault.key });
       const ok = (await verifyCase(vault.fs, caseRoot(newId))).every((r) => r.ok);
       setBusy(null);
       setMessage({ tone: ok ? 'info' : 'error', text: `Restored "${m.title}" with ${m.items.length} items. ${ok ? 'Every file checks out.' : 'Some files did not verify — open the case to see which.'}` });

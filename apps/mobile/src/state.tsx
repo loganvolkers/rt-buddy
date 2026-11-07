@@ -10,18 +10,17 @@ import {
   readExifCaptureDate,
   unlockCase,
 } from '@rt-buddy/core';
-import { File } from 'expo-file-system';
-import { readHead, readUri } from './expo-fs';
 import { CASES_DIR, type Vault, openVault } from './vault';
 
 const VaultContext = createContext<Vault | null>(null);
 
-export function VaultProvider({ children, fallback }: { children: ReactNode; fallback: ReactNode }) {
-  const [vault, setVault] = useState<Vault | null>(null);
+export function VaultProvider({ children, fallback, vault: injected }: { children: ReactNode; fallback: ReactNode; vault?: Vault }) {
+  const [vault, setVault] = useState<Vault | null>(injected ?? null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
+    if (injected) return;
     openVault().then(setVault, (e: unknown) => setError(e instanceof Error ? e.message : String(e)));
-  }, []);
+  }, [injected]);
   if (error) throw new Error(`Could not open the vault: ${error}`);
   if (!vault) return <>{fallback}</>;
   return <VaultContext.Provider value={vault}>{children}</VaultContext.Provider>;
@@ -102,7 +101,7 @@ export async function importFile(
 ) {
   const manifest = await loadCase(vault.fs, caseRoot(id));
   let capturedAt: Date | undefined = details.capturedNow ? new Date() : undefined;
-  if (!capturedAt && /\.jpe?g$/i.test(file.name)) capturedAt = readExifCaptureDate(await readHead(file.uri), manifest.timeZone) ?? undefined;
+  if (!capturedAt && /\.jpe?g$/i.test(file.name)) capturedAt = readExifCaptureDate(await vault.readExternalHead(file.uri), manifest.timeZone) ?? undefined;
   if (!capturedAt && file.lastModified) capturedAt = new Date(file.lastModified);
   const { capturedNow: _ignored, ...rest } = details;
   const item = await addEvidence(
@@ -110,18 +109,13 @@ export async function importFile(
     caseRoot(id),
     {
       ...rest,
-      source: readUri(file.uri),
+      source: vault.readExternal(file.uri),
       originalName: file.name,
       ...(file.mimeType ? { mediaType: file.mimeType } : {}),
       ...(capturedAt ? { capturedAt } : {}),
     },
     await caseSecrets(vault, id),
   );
-  try {
-    const tmp = new File(file.uri);
-    if (tmp.exists && tmp.uri.includes('/cache/')) tmp.delete();
-  } catch {
-    // Not ours to delete (for example a document provider URI).
-  }
+  vault.discardExternal(file.uri);
   return item;
 }

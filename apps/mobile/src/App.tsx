@@ -1,4 +1,4 @@
-import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer, type NavigationContainerRefWithCurrent } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
@@ -11,6 +11,7 @@ import { ExportScreen } from './screens/Export';
 import { ItemScreen } from './screens/Item';
 import { AboutScreen, BackupScreen, RtbDetailsScreen } from './screens/Settings';
 import { VaultProvider } from './state';
+import type { Vault } from './vault';
 import { Busy, Screen } from './ui';
 
 export type RootStack = {
@@ -30,18 +31,24 @@ export type RootStack = {
 const Stack = createNativeStackNavigator<RootStack>();
 
 export default function App() {
+  return <AppRoot />;
+}
+
+/** `vault` and `navigationRef` are only passed by tests; the app opens the real vault. */
+export function AppRoot({ vault, navigationRef }: { vault?: Vault; navigationRef?: NavigationContainerRefWithCurrent<RootStack> }) {
   const dark = useColorScheme() === 'dark';
   return (
     <SafeAreaProvider>
       <StatusBar style={dark ? 'light' : 'dark'} />
       <VaultProvider
+        {...(vault ? { vault } : {})}
         fallback={
           <Screen>
             <Busy label="Opening your vault…" />
           </Screen>
         }
       >
-        <NavigationContainer theme={dark ? DarkTheme : DefaultTheme}>
+        <NavigationContainer theme={dark ? DarkTheme : DefaultTheme} {...(navigationRef ? { ref: navigationRef } : {})}>
           <Stack.Navigator>
             <Stack.Screen name="Cases" component={CasesScreen} options={{ title: 'RT Buddy' }} />
             <Stack.Screen name="NewCase" component={NewCaseScreen} options={{ title: 'New case' }} />

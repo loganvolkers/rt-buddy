@@ -3,10 +3,9 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { Fragment, useCallback, useLayoutEffect, useState } from 'react';
-import { type EvidenceItem, DEFAULT_OTS_CONFIG, formatBytes, itemStampStatus, localDate, stampCase, upgradeCase } from '@rt-buddy/core';
+import { type EvidenceItem, formatBytes, itemStampStatus, localDate, stampCase, upgradeCase } from '@rt-buddy/core';
 import type { RootStack } from '../App';
 import { importFile, useCase } from '../state';
-import { appFetch } from '../vault';
 import { Body, Busy, Button, Card, Heading, Notice, Screen, StampBadge, Title } from '../ui';
 
 const KIND: Record<string, string> = { photo: 'Photo', video: 'Video', audio: 'Audio', document: 'Document', screenshot: 'Screenshot', note: 'Note', link: 'Web link' };
@@ -83,14 +82,14 @@ export function CaseScreen({ route, navigation }: NativeStackScreenProps<RootSta
 
   const stampNow = () =>
     run('Sending fingerprints to OpenTimestamps…', async () => {
-      const r = await stampCase(vault.fs, root, appFetch, DEFAULT_OTS_CONFIG);
+      const r = await stampCase(vault.fs, root, vault.fetch, vault.ots);
       if (r.failed.length && !r.stamped) throw new Error(`Could not reach the timestamp servers. Your evidence is safe; try again when online. (${r.failed[0]!.error})`);
       return `Timestamped ${r.stamped} item(s). Bitcoin confirmation usually takes a few hours.`;
     });
 
   const checkConfirmations = () =>
     run('Checking for Bitcoin confirmations…', async () => {
-      const r = await upgradeCase(vault.fs, root, appFetch, DEFAULT_OTS_CONFIG);
+      const r = await upgradeCase(vault.fs, root, vault.fetch, vault.ots);
       return `${r.confirmed} newly confirmed, ${r.stillPending} still pending.`;
     });
 

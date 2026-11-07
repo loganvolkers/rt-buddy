@@ -5,7 +5,15 @@
     "noUncheckedIndexedAccess": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "types": [
+      "jest",
+      "node"
+    ]
   },
-  "include": ["index.ts", "src"]
+  "include": [
+    "index.ts",
+    "src",
+    "test"
+  ]
 }

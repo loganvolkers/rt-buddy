@@ -1,8 +1,8 @@
-import { Directory, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import { getRandomBytes } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
-import { EncryptedFileSystem, fromBase64, toBase64, type HttpFetch } from '@rt-buddy/core';
-import { ExpoFileSystem } from './expo-fs';
+import { DEFAULT_OTS_CONFIG, EncryptedFileSystem, type FileSystemPort, type HttpFetch, type OtsConfig, fromBase64, toBase64 } from '@rt-buddy/core';
+import { ExpoFileSystem, readHead, readUri } from './expo-fs';
 
 const KEY_NAME = 'rtb.vault.key.v1';
 
@@ -19,26 +19,31 @@ async function vaultKey(): Promise<Uint8Array> {
   return key;
 }
 
+/** Plain storage that can hand a file to the share sheet. */
+export interface ShareableFileSystem extends FileSystemPort {
+  uri(path: string): string;
+}
+
+/**
+ * Everything platform-specific the screens need, in one object so tests can
+ * swap in memory storage and fake timestamp servers.
+ */
 export interface Vault {
   /** Encrypted storage for cases: every file is encrypted with the vault key. */
-  fs: EncryptedFileSystem;
+  fs: FileSystemPort;
   /** Raw key, used to seal each case's secrets. */
   key: Uint8Array;
-  /** Plain scratch space for exports that are about to go to the share sheet. Cleared before each export. */
-  exports: ExpoFileSystem;
+  /** Plain scratch space for exports about to go to the share sheet. Cleared before each export. */
+  exports: ShareableFileSystem;
+  /** Network access for OpenTimestamps only. */
+  fetch: HttpFetch;
+  ots: OtsConfig;
+  /** Read a file the camera or a picker handed us. */
+  readExternal(uri: string): AsyncIterable<Uint8Array>;
+  readExternalHead(uri: string): Promise<Uint8Array>;
+  /** Delete a temporary plain copy (camera or picker cache) once it is safely in the vault. */
+  discardExternal(uri: string): void;
 }
-
-export async function openVault(): Promise<Vault> {
-  const key = await vaultKey();
-  const inner = new ExpoFileSystem(new Directory(Paths.document, 'vault'));
-  return {
-    fs: new EncryptedFileSystem(inner, key),
-    key,
-    exports: new ExpoFileSystem(new Directory(Paths.cache, 'exports')),
-  };
-}
-
-export const CASES_DIR = '/cases';
 
 /** OpenTimestamps calendar calls go through the platform fetch. Only hashes are sent. */
 export const appFetch: HttpFetch = async (url, init) => {
@@ -50,3 +55,27 @@ export const appFetch: HttpFetch = async (url, init) => {
   });
   return { status: res.status, arrayBuffer: () => res.arrayBuffer() };
 };
+
+export async function openVault(): Promise<Vault> {
+  const key = await vaultKey();
+  const inner = new ExpoFileSystem(new Directory(Paths.document, 'vault'));
+  return {
+    fs: new EncryptedFileSystem(inner, key),
+    key,
+    exports: new ExpoFileSystem(new Directory(Paths.cache, 'exports')),
+    fetch: appFetch,
+    ots: DEFAULT_OTS_CONFIG,
+    readExternal: readUri,
+    readExternalHead: (uri) => readHead(uri),
+    discardExternal: (uri) => {
+      try {
+        const tmp = new File(uri);
+        if (tmp.exists && tmp.uri.includes('/cache/')) tmp.delete();
+      } catch {
+        // Not ours to delete (for example a document provider URI).
+      }
+    },
+  };
+}
+
+export const CASES_DIR = '/cases';
