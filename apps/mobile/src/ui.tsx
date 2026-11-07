@@ -148,7 +148,7 @@ export function Busy({ label }: { label: string }) {
   const c = useColors();
   return (
     <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 12 }}>
-      <ActivityIndicator color={c.accent} />
+      <ActivityIndicator color={c.accent} accessibilityLabel={label} />
       <Text style={[styles.body, { color: c.fg }]}>{label}</Text>
     </View>
   );

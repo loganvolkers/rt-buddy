@@ -13,7 +13,9 @@
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "test:coverage": "vitest run --coverage",
+    "test:mutation": "stryker run"
   },
   "dependencies": {
     "@ethereum-attestation-service/eas-sdk": "2.10.0",
@@ -27,6 +29,10 @@
     "@types/node": "24.10.1",
     "opentimestamps": "0.4.9",
     "typescript": "~6.0.3",
-    "vitest": "4.1.12"
+    "vitest": "4.1.12",
+    "fast-check": "4.10.2",
+    "@vitest/coverage-v8": "4.1.12",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1"
   }
 }

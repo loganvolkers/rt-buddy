@@ -51,16 +51,28 @@ export function evidenceFileName(input: NameInput, rules: RtbRules, timeZone: st
   return render(title);
 }
 
-/** Make names unique within one package by appending -2, -3 ... before the extension. */
+/**
+ * Make names unique within one package (ignoring case, as Windows and macOS
+ * do) by appending -2, -3 ... before the extension. The first occurrence of a
+ * name keeps it, and a generated name never collides with any other name.
+ */
 export function dedupeNames(names: string[]): string[] {
-  const seen = new Map<string, number>();
+  const lower = (n: string) => n.toLowerCase();
+  const originals = new Set(names.map(lower));
+  const taken = new Set<string>();
   return names.map((n) => {
-    const key = n.toLowerCase();
-    const count = (seen.get(key) ?? 0) + 1;
-    seen.set(key, count);
-    if (count === 1) return n;
+    if (!taken.has(lower(n))) {
+      taken.add(lower(n));
+      return n;
+    }
     const dot = n.lastIndexOf('.');
-    return dot > 0 ? `${n.slice(0, dot)}-${count}${n.slice(dot)}` : `${n}-${count}`;
+    for (let i = 2; ; i++) {
+      const candidate = dot > 0 ? `${n.slice(0, dot)}-${i}${n.slice(dot)}` : `${n}-${i}`;
+      if (!taken.has(lower(candidate)) && !originals.has(lower(candidate))) {
+        taken.add(lower(candidate));
+        return candidate;
+      }
+    }
   });
 }
 

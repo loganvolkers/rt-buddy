@@ -11,3 +11,5 @@ apps/mobile/dist/
 # Local test cases and exports — never commit evidence
 *.rtbcase/
 rtb-export-*/
+apps/mobile/storybook-static/
+test-results/

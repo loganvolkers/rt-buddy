@@ -10,7 +10,10 @@
     "prebuild": "expo prebuild --platform android",
     "typecheck": "tsc -p tsconfig.json",
     "bundle:check": "expo export --platform android --output-dir dist --no-minify",
-    "test": "jest"
+    "test": "jest",
+    "storybook": "storybook dev -p 6006 -c .storybook",
+    "storybook:build": "storybook build -c .storybook -o storybook-static --quiet",
+    "test:stories": "playwright test -c storybook-tests/playwright.config.ts"
   },
   "dependencies": {
     "@react-navigation/native": "7.5.1",
@@ -40,6 +43,14 @@
     "@react-native/jest-preset": "0.88.0",
     "@testing-library/react-native": "14.1.0",
     "test-renderer": "1.3.0",
-    "@types/jest": "30.0.0"
+    "@types/jest": "30.0.0",
+    "storybook": "10.6.3",
+    "@storybook/react-native-web-vite": "10.6.3",
+    "@storybook/addon-a11y": "10.6.3",
+    "vite": "7.3.7",
+    "react-dom": "19.3.0",
+    "react-native-web": "~0.21.4",
+    "@playwright/test": "1.63.0",
+    "axe-core": "4.11.0"
   }
 }
