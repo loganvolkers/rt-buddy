@@ -1,0 +1,32 @@
+{
+  "name": "@rt-buddy/core",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Platform-free case model, hashing, attestation and RTB package generation for RT Buddy.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./rules/*": "./rules/*"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@ethereum-attestation-service/eas-sdk": "2.10.0",
+    "@noble/ciphers": "2.4.0",
+    "@noble/hashes": "2.4.0",
+    "ethers": "6.17.0",
+    "fflate": "0.8.2",
+    "pdf-lib": "1.17.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "opentimestamps": "0.4.9",
+    "typescript": "~6.0.3",
+    "vitest": "4.1.12"
+  }
+}
