@@ -126,7 +126,7 @@ class PdfWriter {
 
   wrap(text: string, font: PDFFont, size: number, width: number): string[] {
     const lines: string[] = [];
-    for (const para of toWinAnsi(text).split('\n')) {
+    for (const para of toWinAnsi(text.replace(/`([^`]+)`/g, '$1')).split('\n')) {
       let line = '';
       for (const word of para.split(/(\s+)/)) {
         if (!word) continue;

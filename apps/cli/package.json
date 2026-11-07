@@ -1,0 +1,24 @@
+{
+  "name": "@rt-buddy/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Command-line RT Buddy: build a BC RTB evidence package from a folder of files.",
+  "bin": { "rtb": "./dist/rtb.cjs" },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@rt-buddy/core": "workspace:*",
+    "commander": "15.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "esbuild": "0.28.2",
+    "typescript": "~6.0.3",
+    "vitest": "4.1.12"
+  }
+}
