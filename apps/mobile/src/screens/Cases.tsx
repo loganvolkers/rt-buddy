@@ -1,40 +1,127 @@
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useState } from 'react';
-import { createCase, itemStampStatus, localDate } from '@rt-buddy/core';
+import { Text, View } from 'react-native';
+import { createCase } from '@rt-buddy/core';
 import type { RootStack } from '../App';
+import { itemReady, plural, relativeDay } from '../format';
 import { caseRoot, newCaseId, useCases, useVault } from '../state';
-import { Body, Busy, Button, Card, Field, Heading, Notice, Screen, Title } from '../ui';
+import { Body, Busy, Button, Card, Field, Glyph, Heading, Meter, Notice, Row, Screen, Title, useColors } from '../ui';
+
+function Hero() {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 8, marginBottom: 4 }}>
+      <View style={{ width: 56, height: 56, borderRadius: 18, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
+        <Glyph size={30}>🏠</Glyph>
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text accessibilityRole="header" style={{ fontSize: 26, lineHeight: 32, fontWeight: '800', color: c.fg }}>
+          RT Buddy
+        </Text>
+        <Text style={{ fontSize: 16, lineHeight: 22, color: c.muted }}>Your evidence for the tenancy branch</Text>
+      </View>
+    </View>
+  );
+}
+
+/** Three pictures that explain the whole app without much reading. */
+function HowItWorks() {
+  const c = useColors();
+  const steps = [
+    { glyph: '📸', word: 'Collect' },
+    { glyph: '🔒', word: 'Prove' },
+    { glyph: '📦', word: 'Share' },
+  ];
+  return (
+    <View accessibilityLabel="How it works: collect evidence, prove when it was made, share it with the RTB." accessible style={{ flexDirection: 'row', alignItems: 'center', marginVertical: 8 }}>
+      {steps.map((s, i) => (
+        <View key={s.word} style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ flex: 1, alignItems: 'center', gap: 4 }}>
+            <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' }}>
+              <Glyph size={26}>{s.glyph}</Glyph>
+            </View>
+            <Text style={{ fontSize: 15, fontWeight: '700', color: c.fg }}>
+              {i + 1}. {s.word}
+            </Text>
+          </View>
+          {i < steps.length - 1 ? <Text style={{ fontSize: 20, color: c.accent, marginBottom: 24 }}>›</Text> : null}
+        </View>
+      ))}
+    </View>
+  );
+}
 
 export function CasesScreen({ navigation }: NativeStackScreenProps<RootStack, 'Cases'>) {
   const { cases, reload } = useCases();
+  const c = useColors();
   useFocusEffect(
     useCallback(() => {
       void reload();
     }, [reload]),
   );
   return (
-    <Screen>
-      <Title>Your cases</Title>
-      <Body muted>Everything stays on this phone. RT Buddy helps you organise evidence for the BC Residential Tenancy Branch. It is not legal advice.</Body>
-      <Button label="Start a new case" onPress={() => navigation.navigate('NewCase')} />
+    <Screen edges={['top', 'bottom', 'left', 'right']}>
+      <Hero />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.okSoft, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }}>
+        <Glyph size={16}>🔒</Glyph>
+        <Text style={{ flex: 1, fontSize: 15, lineHeight: 20, color: c.ok, fontWeight: '600' }}>Everything stays on this phone.</Text>
+      </View>
+
       {cases === null ? <Busy label="Loading cases…" /> : null}
-      {cases?.length === 0 ? <Notice>No cases yet. Start one to begin collecting evidence.</Notice> : null}
-      {cases?.map(({ id, manifest }) => {
-        const pending = manifest.items.filter((i) => itemStampStatus(i) !== 'confirmed').length;
-        return (
-          <Card key={id} label={`Open case ${manifest.title}`} onPress={() => navigation.navigate('Case', { id })}>
-            <Heading>{manifest.title}</Heading>
-            <Body muted>
-              {manifest.items.length} item{manifest.items.length === 1 ? '' : 's'}
-              {pending ? ` · ${pending} not yet confirmed` : ''} · updated {localDate(manifest.updatedAt, manifest.timeZone)}
-            </Body>
-          </Card>
-        );
-      })}
+
+      {cases?.length === 0 ? (
+        <Card tone="accent">
+          <Heading glyph="📂">No cases yet</Heading>
+          <Body>A case holds the evidence for one problem, like a broken heater or a lost deposit.</Body>
+          <HowItWorks />
+          <Button label="Start a new case" onPress={() => navigation.navigate('NewCase')} />
+        </Card>
+      ) : null}
+
+      {cases && cases.length > 0 ? (
+        <>
+          <Heading>Your cases</Heading>
+          {cases.map(({ id, manifest }) => {
+            const total = manifest.items.length;
+            const ready = manifest.items.filter(itemReady).length;
+            return (
+              <Card key={id} label={`Open case ${manifest.title}`} onPress={() => navigation.navigate('Case', { id })}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                    <Glyph size={22}>📁</Glyph>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 19, lineHeight: 24, fontWeight: '700', color: c.fg }}>{manifest.title}</Text>
+                    <Body muted small>
+                      {plural(total, 'item')} · updated {relativeDay(manifest.updatedAt, manifest.timeZone)}
+                    </Body>
+                  </View>
+                  <Text aria-hidden style={{ fontSize: 26, color: c.muted }}>
+                    ›
+                  </Text>
+                </View>
+                {total > 0 ? (
+                  <View style={{ marginTop: 8 }}>
+                    <Meter parts={[{ value: ready, color: c.ok }, { value: total - ready, color: 'transparent' }]} />
+                    <Body muted small>
+                      {ready === total ? '🎉 All ready for the RTB' : `${ready} of ${total} ready for the RTB`}
+                    </Body>
+                  </View>
+                ) : null}
+              </Card>
+            );
+          })}
+          <Button kind="secondary" label="Start a new case" onPress={() => navigation.navigate('NewCase')} />
+        </>
+      ) : null}
+
       <Heading>More</Heading>
-      <Button kind="secondary" label="Restore a case from a backup" onPress={() => navigation.navigate('Backup', {})} />
-      <Button kind="secondary" label="Privacy and help" onPress={() => navigation.navigate('About')} />
+      <Row glyph="♻️" title="Restore a case from a backup" onPress={() => navigation.navigate('Backup', {})} />
+      <Row glyph="🛟" title="Privacy and help" onPress={() => navigation.navigate('About')} />
+      <Body muted small>
+        RT Buddy helps you organise evidence for the BC Residential Tenancy Branch. It is not legal advice.
+      </Body>
     </Screen>
   );
 }
@@ -62,23 +149,25 @@ export function NewCaseScreen({ navigation }: NativeStackScreenProps<RootStack, 
 
   return (
     <Screen>
-      <Title>New case</Title>
-      <Field label="Name for this case" help="Only you see this. For example: Heat not fixed, 2024." value={title} onChangeText={setTitle} autoFocus />
-      <Field
-        label="RTB file number (optional)"
-        help="From your Notice of Dispute Resolution Proceeding. Stored encrypted. You can add it later."
-        value={fileNumber}
-        onChangeText={setFileNumber}
-        keyboardType="number-pad"
-      />
-      <Field
-        label="Dispute access code (optional)"
-        help="Stored encrypted and never put in an evidence package."
-        value={accessCode}
-        onChangeText={setAccessCode}
-        secureTextEntry
-        autoCapitalize="none"
-      />
+      <Title subtitle="Give it a short name. You can change the rest later.">New case</Title>
+      <Field label="Name for this case" help="Only you see this." placeholder="Heat not fixed" value={title} onChangeText={setTitle} autoFocus />
+
+      <Card>
+        <Heading glyph="📨">Have your RTB papers?</Heading>
+        <Body muted small>
+          These are on your Notice of Dispute Resolution Proceeding. Skip them if you don't have them yet. Both are kept locked on this phone.
+        </Body>
+        <View style={{ height: 8 }} />
+        <Field label="RTB file number (optional)" help="Printed on your evidence summary." value={fileNumber} onChangeText={setFileNumber} keyboardType="number-pad" placeholder="910001234" />
+        <Field
+          label="Dispute access code (optional)"
+          help="Never put in an evidence package."
+          value={accessCode}
+          onChangeText={setAccessCode}
+          secureTextEntry
+          autoCapitalize="none"
+        />
+      </Card>
       {error ? <Notice tone="error">{error}</Notice> : null}
       {busy ? <Busy label="Creating case…" /> : <Button label="Create case" onPress={create} />}
     </Screen>

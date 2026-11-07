@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 import type { InitialState } from '@react-navigation/native';
 import { AppRoot } from '../App';
-import { createMemoryVault, seedTimelineCase } from '../testing/memory-vault';
+import { expect, userEvent, within } from 'storybook/test';
+import { createMemoryVault, seedEmptyCase, seedReadyCase, seedTimelineCase } from '../testing/memory-vault';
 import type { Vault } from '../vault';
 
 /**
@@ -96,4 +97,53 @@ export const Restore: Story = {
 
 export const PrivacyAndHelp: Story = {
   loaders: [async () => ({ vault: createMemoryVault().vault, initialState: stack({ name: 'Cases' }, { name: 'About' }) })],
+};
+
+export const CaseJustStarted: Story = {
+  loaders: [
+    async () => {
+      const s = await seedEmptyCase();
+      return { vault: s.vault, initialState: stack({ name: 'Cases' }, { name: 'Case', params: { id: s.caseId } }) };
+    },
+  ],
+};
+
+export const CaseAllReady: Story = {
+  loaders: [
+    async () => {
+      const s = await seedReadyCase();
+      return { vault: s.vault, initialState: stack({ name: 'Cases' }, { name: 'Case', params: { id: s.caseId } }) };
+    },
+  ],
+};
+
+export const ExportReady: Story = {
+  loaders: [
+    async () => {
+      const s = await seedReadyCase();
+      return { vault: s.vault, initialState: stack({ name: 'Cases' }, { name: 'Case', params: { id: s.caseId } }, { name: 'Export', params: { id: s.caseId } }) };
+    },
+  ],
+};
+
+/** Play test: fill in the missing field and save; the confirmation shows next to the Save button. */
+export const ItemSaved: Story = {
+  ...ItemAudioWithTimeCodes,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement);
+    await userEvent.type(await screen.findByLabelText('Why it matters'), 'Shows the noise keeps me awake.');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await expect(await screen.findByText('Saved.')).toBeInTheDocument();
+  },
+};
+
+/** Play test: tap the Who/What/When/Where prompts to build a note. */
+export const NoteWithPrompts: Story = {
+  ...Note,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement);
+    await userEvent.click(await screen.findByRole('button', { name: 'Add a Who line' }));
+    await userEvent.type(screen.getByLabelText('Note'), 'my landlord');
+    await userEvent.click(screen.getByRole('button', { name: 'Add a What line' }));
+  },
 };

@@ -39,6 +39,28 @@ node apps/cli/dist/fake-calendar.cjs --port 7777
 
 Then use `RTB_CALENDARS=http://127.0.0.1:7777/a,http://127.0.0.1:7777/b`, and `curl -X POST http://127.0.0.1:7777/__mine` to "mine" a block.
 
+## Play-testing the UI
+
+The fastest way to see and tweak a screen is the web Storybook. Every screen story runs the real app on an in-memory, encrypted vault seeded with a realistic case, so there is no phone, emulator or camera needed.
+
+```bash
+cd apps/mobile && pnpm storybook
+```
+
+Open <http://localhost:6006>, pick a screen, and edit the code: the page reloads as you save. Use the toolbar to switch light and dark mode. Stories named *Item Saved* and *Note With Prompts* have play functions that tap and type, so you can watch an interaction (open the *Interactions* panel to step through it).
+
+To look at many screens at once, take phone-sized screenshots of every story in light and dark mode:
+
+```bash
+cd apps/mobile && pnpm snap
+```
+
+That builds Storybook and writes `apps/mobile/storybook-snaps/index.html`, a contact sheet with light and dark side by side. With `pnpm storybook` already running, `pnpm snap --dev` skips the build. Add words to pick stories (`pnpm snap case export`), `--light` or `--dark` for one scheme, and `--width 360` for a smaller phone.
+
+`pnpm test:stories` is the strict version: it fails on render errors and axe accessibility violations (including colour contrast) and compares screenshots with baselines.
+
+When adding a screen or a new state, add a story for it in `src/screens/screens.stories.tsx`. Seeds live in `src/testing/memory-vault.ts`.
+
 ## CI workflows
 
 - **CI** (every push and PR): typecheck, all unit and end-to-end tests, the Android JS bundle, and the bats suite with all outside verifiers.

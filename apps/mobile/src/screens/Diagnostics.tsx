@@ -50,7 +50,7 @@ export function DiagnosticsScreen() {
       {checks.map((c) => (
         <Card key={c.name}>
           <Body>
-            {c.ok ? 'Passed' : 'Failed'}: {c.name}
+            {c.ok ? '✅ Passed' : '❌ Failed'}: {c.name}
           </Body>
           <Body muted>
             {c.ms} ms{c.detail ? ` · ${c.detail}` : ''}
@@ -59,7 +59,7 @@ export function DiagnosticsScreen() {
       ))}
       {result ? (
         <>
-          <Heading>{result.ok ? 'Self-test passed' : 'Self-test failed'}</Heading>
+          <Heading glyph={result.ok ? '🎉' : '⚠️'}>{result.ok ? 'Self-test passed' : 'Self-test failed'}</Heading>
           <Body muted>
             Engine: {result.engine}. SHA-256 {result.speed.sha256} MB/s, vault write {result.speed.vaultWrite} MB/s, read {result.speed.vaultRead} MB/s.
           </Body>

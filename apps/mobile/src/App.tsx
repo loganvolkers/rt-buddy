@@ -12,7 +12,7 @@ import { ItemScreen } from './screens/Item';
 import { AboutScreen, BackupScreen, RtbDetailsScreen } from './screens/Settings';
 import { VaultProvider } from './state';
 import type { Vault } from './vault';
-import { Busy, Screen } from './ui';
+import { Busy, Screen, useColors } from './ui';
 
 export type RootStack = {
   Cases: undefined;
@@ -45,6 +45,12 @@ export function AppRoot({
   initialState?: InitialState;
 }) {
   const dark = useColorScheme() === 'dark';
+  const c = useColors();
+  const base = dark ? DarkTheme : DefaultTheme;
+  const theme = { ...base, colors: { ...base.colors, primary: c.accent, background: c.bg, card: c.bg, text: c.fg, border: c.line } };
+  // Every screen shows its own large title, so the header only carries the
+  // back arrow. Titles are still set for screen readers and back labels.
+  const plain = { headerTitle: () => null, headerShadowVisible: false } as const;
   return (
     <SafeAreaProvider>
       <StatusBar style={dark ? 'light' : 'dark'} />
@@ -56,9 +62,9 @@ export function AppRoot({
           </Screen>
         }
       >
-        <NavigationContainer theme={dark ? DarkTheme : DefaultTheme} {...(navigationRef ? { ref: navigationRef } : {})} {...(initialState ? { initialState } : {})}>
-          <Stack.Navigator>
-            <Stack.Screen name="Cases" component={CasesScreen} options={{ title: 'RT Buddy' }} />
+        <NavigationContainer theme={theme} {...(navigationRef ? { ref: navigationRef } : {})} {...(initialState ? { initialState } : {})}>
+          <Stack.Navigator screenOptions={{ ...plain, headerTintColor: c.fg }}>
+            <Stack.Screen name="Cases" component={CasesScreen} options={{ title: 'RT Buddy', headerShown: false }} />
             <Stack.Screen name="NewCase" component={NewCaseScreen} options={{ title: 'New case' }} />
             <Stack.Screen name="Case" component={CaseScreen} options={{ title: 'Case' }} />
             <Stack.Screen name="Item" component={ItemScreen} options={{ title: 'Evidence item' }} />

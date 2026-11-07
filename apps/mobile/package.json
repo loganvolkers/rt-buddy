@@ -13,7 +13,8 @@
     "test": "jest",
     "storybook": "storybook dev -p 6006 -c .storybook",
     "storybook:build": "storybook build -c .storybook -o storybook-static --quiet",
-    "test:stories": "playwright test -c storybook-tests/playwright.config.ts"
+    "test:stories": "playwright test -c storybook-tests/playwright.config.ts",
+    "snap": "node storybook-tests/snap.mjs"
   },
   "dependencies": {
     "@react-navigation/native": "7.5.1",
