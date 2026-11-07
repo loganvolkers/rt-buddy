@@ -1,0 +1,59 @@
+# Testing
+
+RT Buddy is tested in layers, from fast checks on every push to real phones. Everything except the emulator and real-device runs works on any Linux or macOS machine without the Android SDK.
+
+| Layer | Tool | Where | What it catches |
+|---|---|---|---|
+| Core unit tests | Vitest | `packages/core/test` | Format, crypto, case logic. OTS proofs checked against the reference library; EAS signatures checked with the official SDK. |
+| Core self-test | `runSelfTest()` | Node (Vitest) and on the phone (Diagnostics screen) | Engine gaps (Hermes vs Node), vault and hashing speed, a full case round trip. |
+| CLI end-to-end | Vitest | `apps/cli/test` | The built binary on real photos and video, with a local fake calendar. |
+| CLI black box | bats | `apps/cli/test/bats` | The packed, installed CLI: exit codes, messages, files; no network for offline commands; packages checked with `sha256sum`, `pdftotext`, `qpdf`, axe, `ots`, and `verify-eas.mjs` after a fresh `npm install`. |
+| Screens | Jest + Testing Library | `apps/mobile/test` | Whole-app flows on an encrypted in-memory vault with fake calendars; accessible names; nothing readable on disk. |
+| APK checks | `aapt2`, `dexdump`, Exodus signatures | Android workflow | Unexpected permissions; tracker SDKs. |
+| Emulator | Maestro | `apps/mobile/.maestro` | Real Android build: camera, audio, share sheet, restoring a CLI backup, on-device self-test, live timestamp. |
+| Real phones | Firebase Test Lab | `apps/mobile/e2e/firebase` | Self-test and crash exploration on physical arm64 devices. |
+
+## Running locally
+
+```bash
+pnpm -r test
+```
+
+```bash
+cd apps/cli && ../../node_modules/.bin/bats test/bats
+```
+
+The bats suite skips checks whose tools are missing (`qpdf`, `ots`). Set `RTB_SLOW_TESTS=1` to include the fresh `npm install` of the EAS SDK. Offline checks need unprivileged network namespaces (`unshare --map-root-user --net`); on Ubuntu 24.04 run `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0` first.
+
+With a device or emulator connected and the app installed:
+
+```bash
+bash apps/mobile/e2e/run.sh path/to/app.apk e2e-out
+```
+
+The local fake OpenTimestamps calendar is handy for manual testing too:
+
+```bash
+node apps/cli/dist/fake-calendar.cjs --port 7777
+```
+
+Then use `RTB_CALENDARS=http://127.0.0.1:7777/a,http://127.0.0.1:7777/b`, and `curl -X POST http://127.0.0.1:7777/__mine` to "mine" a block.
+
+## CI workflows
+
+- **CI** (every push and PR): typecheck, all unit and end-to-end tests, the Android JS bundle, and the bats suite with all outside verifiers.
+- **Android** (changes to the app, core or CLI; nightly): release APK, permission and tracker checks, then Maestro on a KVM-accelerated emulator. On failure the log shows the screen's elements; results, logcat and screenshots are uploaded as artifacts.
+- **Firebase Test Lab** (after each successful Android run on `main`): the same APK on real phones. Skipped until set up.
+
+## Setting up Firebase Test Lab
+
+1. Create a Firebase project (or use a Google Cloud project) and enable the **Cloud Testing API** and **Cloud Tool Results API**.
+2. Create a Cloud Storage bucket for results, e.g. `rt-buddy-test-lab`.
+3. Create a service account with the roles **Firebase Test Lab Admin** (`roles/cloudtestservice.testAdmin`), **Cloud Tool Results editor** (`roles/toolresults.editor`) and **Storage Object Admin** on the bucket. Create a JSON key for it.
+4. In the GitHub repository settings:
+   - secret `FIREBASE_TEST_LAB_SA_KEY`: the JSON key;
+   - variable `FIREBASE_PROJECT_ID`: the project id;
+   - variable `FIREBASE_RESULTS_BUCKET`: the bucket name;
+   - optional variable `FTL_DEVICES`: space-separated device specs such as `model=oriole,version=33 model=a10,version=29`. The job log lists the available physical devices.
+
+Test Lab bills physical-device time per minute beyond the free daily quota. With two devices and an 8-minute limit per run, a run costs well under a dollar.

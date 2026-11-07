@@ -1,0 +1,24 @@
+[
+  {
+    "eventType": "VIEW_CLICKED",
+    "delayTime": 2000,
+    "canScrollTo": true,
+    "elementDescriptors": [{ "contentDescription": "Privacy and help" }]
+  },
+  {
+    "eventType": "VIEW_CLICKED",
+    "delayTime": 1000,
+    "canScrollTo": true,
+    "elementDescriptors": [{ "contentDescription": "Diagnostics" }]
+  },
+  {
+    "eventType": "VIEW_CLICKED",
+    "delayTime": 1000,
+    "canScrollTo": true,
+    "elementDescriptors": [{ "contentDescription": "Run self-test" }]
+  },
+  {
+    "eventType": "DELAYED_MESSAGE_POSTED",
+    "delayTime": 240000
+  }
+]

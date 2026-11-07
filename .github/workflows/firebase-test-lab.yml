@@ -1,0 +1,79 @@
+name: Firebase Test Lab
+
+# Runs the release APK from the Android workflow on real phones in Firebase
+# Test Lab: a Robo script opens Diagnostics and runs the self-test, then Robo
+# explores the app looking for crashes. Needs the secrets described in
+# docs/testing.md; without them the job is skipped.
+
+on:
+  workflow_run:
+    workflows: [Android]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run-id:
+        description: Android workflow run id to take the APK from (default the latest successful run)
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  test-lab:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HAS_KEY: ${{ secrets.FIREBASE_TEST_LAB_SA_KEY != '' }}
+      PROJECT: ${{ vars.FIREBASE_PROJECT_ID }}
+      BUCKET: ${{ vars.FIREBASE_RESULTS_BUCKET }}
+      # Space-separated gcloud --device specs. Override with the FTL_DEVICES repository variable.
+      DEVICES: ${{ vars.FTL_DEVICES || 'model=oriole,version=33 model=a10,version=29' }}
+    steps:
+      - name: Skip when Test Lab is not set up
+        if: env.HAS_KEY != 'true'
+        run: echo "::notice::Firebase Test Lab secrets are not configured; see docs/testing.md."
+      - uses: actions/checkout@v4
+        if: env.HAS_KEY == 'true'
+      - uses: actions/download-artifact@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          name: apk
+          path: out
+          run-id: ${{ inputs.run-id || github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - uses: google-github-actions/auth@v2
+        if: env.HAS_KEY == 'true'
+        with:
+          credentials_json: ${{ secrets.FIREBASE_TEST_LAB_SA_KEY }}
+      - uses: google-github-actions/setup-gcloud@v2
+        if: env.HAS_KEY == 'true'
+      - name: Run on real devices
+        if: env.HAS_KEY == 'true'
+        run: |
+          gcloud config set project "$PROJECT"
+          echo "::group::Physical devices available"; gcloud firebase test android models list --filter=form=PHYSICAL --format="table(id,name,supportedVersionIds.list())" || true; echo "::endgroup::"
+          RESULTS_DIR="rt-buddy/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          echo "RESULTS_DIR=$RESULTS_DIR" >> "$GITHUB_ENV"
+          device_args=()
+          for d in $DEVICES; do device_args+=(--device "$d"); done
+          gcloud firebase test android run \
+            --type robo \
+            --app out/rt-buddy.apk \
+            --robo-script apps/mobile/e2e/firebase/robo-selftest.json \
+            --timeout 8m \
+            --results-bucket "$BUCKET" \
+            --results-dir "$RESULTS_DIR" \
+            --format json \
+            "${device_args[@]}" | tee ftl-outcome.json || echo "::warning::Test Lab reported a failure; checking logs"
+      - name: Check self-test results from each device
+        if: env.HAS_KEY == 'true'
+        run: bash apps/mobile/e2e/firebase/check-results.sh "gs://$BUCKET/$RESULTS_DIR"
+      - uses: actions/upload-artifact@v4
+        if: always() && env.HAS_KEY == 'true'
+        with:
+          name: firebase-test-lab
+          path: ftl-results
+          retention-days: 14
