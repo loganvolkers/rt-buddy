@@ -1,0 +1,35 @@
+{
+  "$comment": "BC Residential Tenancy Branch evidence rules as RT Buddy applies them. Keep this file versioned: never edit a published version in place — copy it to a new version and change rulesVersion. Sizes use decimal megabytes, which is the conservative reading of the RTB limits. Re-check every value and link against the official RTB pages before each release.",
+  "id": "bc-rtb",
+  "version": "2026.1",
+  "jurisdiction": "British Columbia, Canada",
+  "authority": "Residential Tenancy Branch (RTB)",
+  "reviewedAt": null,
+  "upload": {
+    "maxBytesNonVideo": 10000000,
+    "maxBytesVideo": 200000000
+  },
+  "evidence": {
+    "disallowWebLinks": true,
+    "webLinkExtensions": [".url", ".webloc", ".desktop", ".html", ".htm", ".mhtml"],
+    "requireDescription": true,
+    "requireSignificance": true,
+    "requireTimecodesFor": ["video", "audio"]
+  },
+  "fileName": {
+    "pattern": "{seq}-{title}-{date}",
+    "seqPad": 2,
+    "maxLength": 100
+  },
+  "package": {
+    "summaryForm": { "id": "RTB-43", "title": "Digital Evidence Details" },
+    "landlordGetsIdenticalCopy": true
+  },
+  "links": {
+    "rtbHome": "https://www2.gov.bc.ca/gov/content/housing-tenancy/residential-tenancies",
+    "rtbEvidence": "https://www2.gov.bc.ca/gov/content/housing-tenancy/residential-tenancies/solving-problems/dispute-resolution/evidence",
+    "rtbForms": "https://www2.gov.bc.ca/gov/content/housing-tenancy/residential-tenancies/forms",
+    "disputeAccessSite": "https://dispute.rtb.gov.bc.ca/",
+    "trac": "https://tenants.bc.ca/"
+  }
+}
