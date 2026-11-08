@@ -85,7 +85,7 @@ export class ExpoFileSystem implements FileSystemPort {
     }
     const dest = this.file(path);
     if (dest.exists) dest.delete();
-    tmp.move(dest);
+    await tmp.move(dest);
   }
 
   async exists(path: string) {
@@ -118,7 +118,7 @@ export class ExpoFileSystem implements FileSystemPort {
     this.ensureParent(to);
     const dest = this.file(to);
     if (dest.exists) dest.delete();
-    this.file(from).move(dest);
+    await this.file(from).move(dest);
   }
 
   async remove(path: string) {
