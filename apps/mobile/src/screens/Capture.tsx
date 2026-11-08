@@ -39,7 +39,7 @@ export function NoteScreen({ route, navigation }: NativeStackScreenProps<RootSta
   const addPrompt = (word: string) => setText((t) => `${t}${t && !t.endsWith('\n') ? '\n' : ''}${word}: `);
 
   return (
-    <Screen>
+    <Screen footer={busy ? <Busy label="Saving and signing…" /> : <Button label="Save note" onPress={save} />}>
       <Title subtitle="Write it down soon, while you remember. The note is signed and timestamped like a photo.">Write a note</Title>
       <Field label="Title" help="For example: Phone call with landlord about the heater" value={title} onChangeText={setTitle} />
       <View style={{ gap: 6 }}>
@@ -64,7 +64,6 @@ export function NoteScreen({ route, navigation }: NativeStackScreenProps<RootSta
       <Field label="Note" value={text} onChangeText={setText} multiline placeholder={'Who: my landlord\nWhat: said the heater would be fixed next week'} />
       <Field label="Why it matters" help="How does this help your side?" value={significance} onChangeText={setSignificance} multiline />
       {error ? <Notice tone="error">{error}</Notice> : null}
-      {busy ? <Busy label="Saving and signing…" /> : <Button label="Save note" onPress={save} />}
     </Screen>
   );
 }

@@ -11,35 +11,38 @@ name: capture-and-export
     env:
       TITLE: "Heat not working"
 
-# A written note
+# A written note. Sticky footer lifts above the keyboard; blur first so the tap
+# is reliable even if the keyboard animation is slow on CI emulators.
 - tapOn:
     id: button-write-a-note
 - tapOn:
-    id: field-title
-- inputText: "Call with landlord"
-- hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: field-note
-- tapOn:
     id: field-note
 - inputText: "Landlord said the heat would be fixed next week."
-- hideKeyboard
-# New note UI (prompts + help) pushes this field under the keyboard.
+- runFlow: subflows/blur-fields.yaml
+- tapOn:
+    id: button-save-note
+- extendedWaitUntil:
+    visible: "Evidence #1"
+    timeout: 30000
+- tapOn:
+    id: field-title
+- eraseText: 20
+- inputText: "Call with landlord"
+# Title keyboard covers lower fields; blur then scroll before Why it matters.
+- runFlow: subflows/blur-fields.yaml
 - scrollUntilVisible:
     element:
       id: field-why-it-matters
 - tapOn:
     id: field-why-it-matters
 - inputText: "Shows I reported the problem"
-- hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: button-save-note
+- runFlow: subflows/blur-fields.yaml
 - tapOn:
-    id: button-save-note
-- extendedWaitUntil:
-    visible: "Evidence #1"
+    id: button-save
+# "Saved." is at the top; the form may still be scrolled to Why it matters.
+- scrollUntilVisible:
+    element: "Saved."
+    direction: UP
     timeout: 30000
 - back
 
@@ -58,29 +61,25 @@ name: capture-and-export
     id: field-title
 - eraseText: 20
 - inputText: "Cold radiator"
-- hideKeyboard
 - scrollUntilVisible:
     element:
       id: field-what-it-shows
 - tapOn:
     id: field-what-it-shows
 - inputText: "Radiator in the bedroom is cold to the touch."
-- hideKeyboard
 - scrollUntilVisible:
     element:
       id: field-why-it-matters
 - tapOn:
     id: field-why-it-matters
 - inputText: "Shows the heat is still not working"
-- hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: button-save
+- runFlow: subflows/blur-fields.yaml
 - tapOn:
     id: button-save
 - scrollUntilVisible:
     element: "Saved."
     direction: UP
+    timeout: 30000
 - back
 
 # Timeline shows both items, not yet timestamped
@@ -106,8 +105,8 @@ name: capture-and-export
 # Android P+ ignores EXTRA_TITLE ("Save or send…"). On this emulator the chooser
 # often has only Bluetooth and jumps straight to the device picker.
 - extendedWaitUntil:
-    visible: ".*(Bluetooth|Share|Nearby|Save or send|Choose|Copy|Files|Drive).*"
-    timeout: 60000
+    visible: ".*(Bluetooth|Share|Nearby|Save or send|Choose|Copy|Files|Drive|Scanning|Available devices).*"
+    timeout: 90000
 - takeScreenshot: share-sheet
 - back
 # Leave the Bluetooth device picker if the chooser auto-opened it.

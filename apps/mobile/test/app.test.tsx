@@ -1,4 +1,5 @@
 import { screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
 import { CASES_DIR } from '../src/vault';
@@ -160,6 +161,60 @@ describe('RT Buddy app', () => {
     await user.type(screen.getByLabelText('Repeat passphrase'), 'other passphrase');
     await user.press(screen.getByRole('button', { name: 'Create backup and share' }));
     expect(await screen.findByText('The passphrases do not match.')).toBeOnTheScreen();
+  });
+
+  test('backup creates a shareable zip with a matching passphrase', async () => {
+    const { vault } = makeTestVault();
+    await renderApp(vault);
+    await newCase('Backup ok');
+    await addNote('Lease scan note', 'Kept a copy of the lease.', 'Shows the tenancy terms');
+    await goBack();
+    await user.press(screen.getByRole('button', { name: 'Back up this case' }));
+    await user.type(screen.getByLabelText('Backup passphrase'), 'correct horse');
+    await user.type(screen.getByLabelText('Repeat passphrase'), 'correct horse');
+    await user.press(screen.getByRole('button', { name: 'Create backup and share' }));
+    expect(await screen.findByText(/Backup ready/)).toBeOnTheScreen();
+    await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalled());
+    const [uri, opts] = (Sharing.shareAsync as jest.Mock).mock.calls.at(-1);
+    expect(opts).toMatchObject({ mimeType: 'application/zip' });
+    expect(uri).toMatch(/^memory:\/\/\/rt-buddy-backup-\d{4}-\d{2}-\d{2}\.zip$/);
+    const files = await listFilesRecursive(vault.exports, '/');
+    expect(files.some((f) => f.endsWith('.zip'))).toBe(true);
+  });
+
+  test('gallery import brings photos into the case and discards temp copies', async () => {
+    const { vault, external, discarded } = makeTestVault();
+    await external.writeFile('/cache/ImagePicker/gallery1.jpg', new Uint8Array(4000).fill(9));
+    (ImagePicker.launchImageLibraryAsync as jest.Mock).mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ uri: 'file:///cache/ImagePicker/gallery1.jpg', fileName: 'gallery1.jpg', mimeType: 'image/jpeg' }],
+    });
+    await renderApp(vault);
+    await newCase('Gallery import');
+    await user.press(screen.getByRole('button', { name: 'Import photos, screenshots or videos' }));
+    expect(await screen.findByText(/Imported 1 item/)).toBeOnTheScreen();
+    expect(discarded).toEqual(['file:///cache/ImagePicker/gallery1.jpg']);
+    const [id] = await vault.fs.list(CASES_DIR);
+    const m = await loadCase(vault.fs, `${CASES_DIR}/${id}`);
+    expect(m.items).toHaveLength(1);
+    expect(m.items[0]).toMatchObject({ kind: 'photo', original: expect.objectContaining({ originalName: 'gallery1.jpg' }) });
+  });
+
+  test('document import brings a PDF into the case', async () => {
+    const { vault, external, discarded } = makeTestVault();
+    await external.writeFile('/cache/DocumentPicker/lease.pdf', new Uint8Array(2500).fill(11));
+    (DocumentPicker.getDocumentAsync as jest.Mock).mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ uri: 'file:///cache/DocumentPicker/lease.pdf', name: 'lease.pdf', mimeType: 'application/pdf' }],
+    });
+    await renderApp(vault);
+    await newCase('Document import');
+    await user.press(screen.getByRole('button', { name: 'Import a file (PDF, document, email)' }));
+    expect(await screen.findByText(/Imported 1 file/)).toBeOnTheScreen();
+    expect(discarded).toEqual(['file:///cache/DocumentPicker/lease.pdf']);
+    const [id] = await vault.fs.list(CASES_DIR);
+    const m = await loadCase(vault.fs, `${CASES_DIR}/${id}`);
+    expect(m.items[0]).toMatchObject({ kind: 'document', original: expect.objectContaining({ originalName: 'lease.pdf' }) });
   });
 
   test('every button on the main screens has an accessible name', async () => {

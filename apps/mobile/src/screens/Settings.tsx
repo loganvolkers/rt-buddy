@@ -94,7 +94,11 @@ export function BackupScreen({ route, navigation }: NativeStackScreenProps<RootS
   };
 
   return (
-    <Screen>
+    <Screen
+      footer={
+        busy ? <Busy label={busy} /> : <Button label={id ? 'Create backup and share' : 'Choose backup file'} onPress={id ? backup : restore} />
+      }
+    >
       <Title>{id ? 'Back up this case' : 'Restore a case'}</Title>
       {id ? (
         <>
@@ -110,7 +114,6 @@ export function BackupScreen({ route, navigation }: NativeStackScreenProps<RootS
       )}
       <Field label={id ? 'Backup passphrase' : 'Passphrase of the backup'} {...(id ? { help: 'At least 8 characters. A short sentence works well.' } : {})} value={pass} onChangeText={setPass} secureTextEntry autoCapitalize="none" />
       {id ? <Field label="Repeat passphrase" value={pass2} onChangeText={setPass2} secureTextEntry autoCapitalize="none" /> : null}
-      {busy ? <Busy label={busy} /> : <Button label={id ? 'Create backup and share' : 'Choose backup file'} onPress={id ? backup : restore} />}
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
     </Screen>
   );

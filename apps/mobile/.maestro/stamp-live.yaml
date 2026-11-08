@@ -13,25 +13,19 @@ tags:
       TITLE: "Live stamp"
 - tapOn:
     id: button-write-a-note
-- scrollUntilVisible:
-    element:
-      id: field-note
 - tapOn:
     id: field-note
 - inputText: "Live timestamp check."
-- hideKeyboard
 # Fill significance so the case next-step is "Timestamp now" (near the top),
-# not "Finish item" with Timestamp buried in the Proof section below.
+# not "Finish item" with Timestamp buried as a secondary action.
+- runFlow: subflows/blur-fields.yaml
 - scrollUntilVisible:
     element:
       id: field-why-it-matters
 - tapOn:
     id: field-why-it-matters
 - inputText: "Confirms the stamp path works on this phone."
-- hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: button-save-note
+- runFlow: subflows/blur-fields.yaml
 - tapOn:
     id: button-save-note
 - extendedWaitUntil:

@@ -83,6 +83,9 @@ jobs:
     timeout-minutes: 60
     env:
       API_LEVEL: 34
+      # On-device self-test runs full-strength scrypt (~5–10 min). Keep it on
+      # main/schedule/manual; skip on PRs so UI flow fixes iterate faster.
+      MAESTRO_EXCLUDE_TAGS: ${{ github.event_name == 'pull_request' && 'slow' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

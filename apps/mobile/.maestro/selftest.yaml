@@ -1,5 +1,7 @@
 appId: ca.rtbuddy
 name: selftest
+tags:
+  - slow
 ---
 - launchApp:
     clearState: true

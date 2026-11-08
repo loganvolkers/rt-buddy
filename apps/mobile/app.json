@@ -11,6 +11,7 @@
     "android": {
       "package": "ca.rtbuddy",
       "allowBackup": false,
+      "softwareKeyboardLayoutMode": "resize",
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO"

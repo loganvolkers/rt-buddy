@@ -4,6 +4,7 @@ import {
   Image,
   Modal,
   Animated,
+  Keyboard,
   Platform,
   Pressable,
   ScrollView,
@@ -89,19 +90,41 @@ export function Appear({ children }: { children: ReactNode }) {
   return <Animated.View style={{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>{children}</Animated.View>;
 }
 
+/** Edge-to-edge Android ignores adjustResize; lift sticky footers above the soft keyboard. */
+function useKeyboardHeight() {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', (e) => setHeight(e.endCoordinates.height));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return height;
+}
+
 export function Screen({ children, scroll = true, footer, edges = ['bottom', 'left', 'right'] }: { children: ReactNode; scroll?: boolean; footer?: ReactNode; edges?: Edge[] }) {
   const c = useColors();
+  const keyboardHeight = useKeyboardHeight();
   const body = <View style={styles.inner}>{children}</View>;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={edges}>
       {scroll ? (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: footer ? 24 : 48 }} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingBottom: footer ? 24 : 48 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        >
           {body}
         </ScrollView>
       ) : (
-        body
+        <View style={{ flex: 1 }}>{body}</View>
       )}
-      {footer ? <View style={[styles.footer, { backgroundColor: c.bg, borderTopColor: c.line }]}>{footer}</View> : null}
+      {footer ? (
+        <View style={[styles.footer, { backgroundColor: c.bg, borderTopColor: c.line, marginBottom: keyboardHeight }]}>{footer}</View>
+      ) : null}
     </SafeAreaView>
   );
 }

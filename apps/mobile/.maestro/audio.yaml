@@ -29,14 +29,13 @@ name: audio
 - tapOn:
     id: field-time
 - inputText: "00:02"
-- hideKeyboard
 - scrollUntilVisible:
     element:
       id: field-what-happens-at-that-time
 - tapOn:
     id: field-what-happens-at-that-time
 - inputText: "Loud music starts"
-- hideKeyboard
+- runFlow: subflows/blur-fields.yaml
 - scrollUntilVisible:
     element:
       id: button-add-time-code
