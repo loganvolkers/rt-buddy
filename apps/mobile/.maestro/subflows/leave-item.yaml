@@ -1,16 +1,8 @@
-# Leave the Item screen after editing. Android Back dismisses the soft keyboard
-# when it is still up, so one Back is not enough. The Item title often sits above
-# the fold after editing lower fields, so use the sticky Save footer (always on
-# screen on Item, absent on Case) as the "still here" signal.
+# Leave the Item screen after Save. Button presses dismiss the keyboard, so one
+# Android Back navigates away. Blur first in case a field is still focused.
 appId: ca.rtbuddy
 ---
 - runFlow: blur-fields.yaml
 - waitForAnimationToEnd:
     timeout: 5000
 - back
-- runFlow:
-    when:
-      visible:
-        id: button-save
-    commands:
-      - back

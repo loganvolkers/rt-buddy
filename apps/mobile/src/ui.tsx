@@ -193,7 +193,13 @@ export function Button({
       {...(hint ? { accessibilityHint: hint } : {})}
       accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => {
+        // Close the keyboard on every press. Otherwise the first Android Back only
+        // closes it instead of leaving the screen, which confuses people and the
+        // emulator flows alike. (Same fix as ccr-cfbac2b0-2wd44s / board #6.)
+        Keyboard.dismiss();
+        onPress();
+      }}
       style={({ pressed }) => [
         styles.button,
         kind === 'quiet' ? styles.quietButton : null,
