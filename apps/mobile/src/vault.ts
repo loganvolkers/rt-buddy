@@ -2,7 +2,8 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { getRandomBytes } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { DEFAULT_OTS_CONFIG, EncryptedFileSystem, type FileSystemPort, type HttpFetch, type OtsConfig, fromBase64, toBase64 } from '@rt-buddy/core';
-import { ExpoFileSystem, readHead, readUri } from './expo-fs';
+import { ExpoFileSystem, readHead, readUri, sha256Uri } from './expo-fs';
+import { expoAesGcm } from './native-crypto';
 
 const KEY_NAME = 'rtb.vault.key.v1';
 
@@ -41,6 +42,8 @@ export interface Vault {
   /** Read a file the camera or a picker handed us. */
   readExternal(uri: string): AsyncIterable<Uint8Array>;
   readExternalHead(uri: string): Promise<Uint8Array>;
+  /** SHA-256 of a picked or captured file, natively if possible. Undefined means "let core hash it". */
+  hashExternal?(uri: string): Promise<string>;
   /** Delete a temporary plain copy (camera or picker cache) once it is safely in the vault. */
   discardExternal(uri: string): void;
 }
@@ -60,13 +63,14 @@ export async function openVault(): Promise<Vault> {
   const key = await vaultKey();
   const inner = new ExpoFileSystem(new Directory(Paths.document, 'vault'));
   return {
-    fs: new EncryptedFileSystem(inner, key),
+    fs: new EncryptedFileSystem(inner, key, { aes: expoAesGcm }),
     key,
     exports: new ExpoFileSystem(new Directory(Paths.cache, 'exports')),
     fetch: appFetch,
     ots: DEFAULT_OTS_CONFIG,
     readExternal: readUri,
     readExternalHead: (uri) => readHead(uri),
+    hashExternal: sha256Uri,
     discardExternal: (uri) => {
       try {
         const tmp = new File(uri);

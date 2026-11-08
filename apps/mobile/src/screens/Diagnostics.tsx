@@ -2,6 +2,7 @@ import { Directory, Paths } from 'expo-file-system';
 import { useState } from 'react';
 import { type SelfTestCheck, type SelfTestResult, runSelfTest } from '@rt-buddy/core';
 import { ExpoFileSystem } from '../expo-fs';
+import { expoAesGcm } from '../native-crypto';
 import { Body, Busy, Button, Card, Heading, Notice, Screen, Title } from '../ui';
 
 /**
@@ -25,7 +26,8 @@ export function DiagnosticsScreen() {
       const r = await runSelfTest({
         fs,
         scratchDir: '/run',
-        sizeMB: 64,
+        sizeMB: 16,
+        aes: expoAesGcm,
         onCheck: (c) => {
           console.log(`RTB_SELFTEST_CHECK ${JSON.stringify(c)}`);
           setChecks((prev) => [...prev, c]);
@@ -45,7 +47,7 @@ export function DiagnosticsScreen() {
   return (
     <Screen>
       <Title>Diagnostics</Title>
-      <Body muted>Checks that this phone can hash, encrypt, sign, timestamp and export evidence. It uses about 70 MB of temporary space and no network.</Body>
+      <Body muted>Checks that this phone can hash, encrypt, sign, timestamp and export evidence. It uses about 20 MB of temporary space and no network.</Body>
       {running ? <Busy label="Running self-test…" /> : <Button label="Run self-test" onPress={run} />}
       {checks.map((c) => (
         <Card key={c.name}>

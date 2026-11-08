@@ -52,9 +52,9 @@ The brief chose [Fireproof](https://github.com/fireproof-storage/fireproof) for 
 
 Milestone 1 therefore keeps storage behind `FileSystemPort`, with the open case folder as the source of truth, and covers "move data between devices or into Drive/iCloud" with **portable backups**: a streaming zip of the case folder, with secrets re-sealed under a backup passphrase (`writeCaseBackup` / `importCaseBackup`, `rtb case backup|import`, the app's Backup screen). **Decision needed:** whether a sync layer is still wanted. If so, a Fireproof `expo-file-system` gateway with a Keystore-backed keybag is the next spike; the case folder would remain the export format.
 
-### Vault encryption: own chunked XChaCha20-Poly1305 instead of SQLCipher
+### Vault encryption: chunked AES-256-GCM (native on the phone) instead of SQLCipher
 
-The case data is mostly files, not rows, so SQLCipher did not fit. `EncryptedFileSystem` wraps any `FileSystemPort` and encrypts every file in 64 KiB chunks with `@noble/ciphers`, keyed by 32 random bytes kept in the Android Keystore through `expo-secure-store`. It streams, so large videos never sit in memory, and case code is unchanged. Open question: speed on low-end phones. JavaScript ChaCha20 under Hermes may manage only tens of MB/s; if a 200 MB video is too slow, move the cipher into a small native module behind the same interface.
+The case data is mostly files, not rows, so SQLCipher did not fit. `EncryptedFileSystem` wraps any `FileSystemPort` and encrypts every file in 64 KiB chunks with `@noble/ciphers`, keyed by 32 random bytes kept in the Android Keystore through `expo-secure-store`. It streams, so large videos never sit in memory, and case code is unchanged. The first emulator runs measured JavaScript crypto under Hermes at about 1.4 MB/s, too slow for 200 MB videos, so vault format v2 uses AES-256-GCM through expo-crypto's native implementation, and imports and exports hash files natively (expo-file-system `digest`). Core keeps pure-JS fallbacks for Node and tests, and the Diagnostics self-test checks the native code against them on every CI run.
 
 ## Known gaps in Milestone 1
 

@@ -162,7 +162,7 @@ describe('properties: encryption', () => {
   test('vault round-trips any data under any chunking', async () => {
     await fc.assert(
       fc.asyncProperty(bytesArb(0, 6000), fc.array(fc.integer({ min: 1, max: 3000 }), { minLength: 1, maxLength: 5 }), fc.integer({ min: 16, max: 2048 }), async (data, sizes, chunk) => {
-        const ct = await collect(encryptStream(chunks(data, sizes), key, chunk));
+        const ct = await collect(encryptStream(chunks(data, sizes), key, { chunkSize: chunk }));
         const pt = await collect(decryptStream(chunks(ct, sizes.slice().reverse()), key));
         expect(pt).toEqual(data);
       }),
@@ -173,7 +173,7 @@ describe('properties: encryption', () => {
   test('flipping any bit or truncating anywhere is detected', async () => {
     await fc.assert(
       fc.asyncProperty(bytesArb(1, 3000), fc.nat(), fc.integer({ min: 0, max: 7 }), fc.boolean(), async (data, pos, bit, truncate) => {
-        const ct = await collect(encryptStream(chunks(data, [999]), key, 512));
+        const ct = await collect(encryptStream(chunks(data, [999]), key, { chunkSize: 512 }));
         const i = pos % ct.length;
         const bad = truncate ? ct.subarray(0, i) : Uint8Array.from(ct, (b, j) => (j === i ? b ^ (1 << bit) : b));
         await expect(collect(decryptStream(chunks(bad, [700]), key))).rejects.toBeInstanceOf(VaultDecryptError);

@@ -342,10 +342,18 @@ export async function exportPackage(fs: FileSystemPort, root: string, opts: Expo
     written.push(rel);
   };
   const copyIn = async (fromRel: string, toRel: string, sum = false): Promise<string> => {
-    const tee = hashingTee(fs.readStream(joinPath(root, fromRel)));
-    await out.writeStream(joinPath(opts.outDir, toRel), tee.stream);
+    const dest = joinPath(opts.outDir, toRel);
+    let hex: string;
+    if (out.sha256) {
+      // Hash the written copy natively (fast on phones) instead of in JavaScript.
+      await out.writeStream(dest, fs.readStream(joinPath(root, fromRel)));
+      hex = (await out.sha256(dest)).toLowerCase();
+    } else {
+      const tee = hashingTee(fs.readStream(joinPath(root, fromRel)));
+      await out.writeStream(dest, tee.stream);
+      hex = tee.result().hex;
+    }
     written.push(toRel);
-    const { hex } = tee.result();
     if (sum) sums.push(`${hex}  ${toRel}`);
     return hex;
   };

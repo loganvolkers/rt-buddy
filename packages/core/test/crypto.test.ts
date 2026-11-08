@@ -13,7 +13,7 @@ import {
 } from '../src/eas';
 import { MemoryFileSystem } from '../src/fs';
 import { WrongKeyError, openSecrets, sealSecrets } from '../src/secrets';
-import { EncryptedFileSystem, VaultDecryptError, decryptStream, encryptStream, plaintextSize } from '../src/vault';
+import { EncryptedFileSystem, VaultDecryptError, decryptStream, encryptStream, encryptStreamV1, plaintextSize } from '../src/vault';
 
 const FAST_SCRYPT = { N: 2 ** 10, r: 8, p: 1 };
 
@@ -107,31 +107,85 @@ describe('sealed secrets', () => {
 
 describe('vault encryption', () => {
   const key = new Uint8Array(nodeRandom(32));
+  const opts = { chunkSize: 1024 };
 
-  test('round trips any size, any chunking', async () => {
+  test('v2 round trips any size, any chunking', async () => {
     for (const n of [0, 1, 1023, 1024, 1025, 5000]) {
       const data = new Uint8Array(nodeRandom(n));
-      const ct = await collect(encryptStream(from(data.subarray(0, 3), data.subarray(3)), key, 1024));
-      expect(plaintextSize(ct.length, 1024)).toBe(n);
+      const ct = await collect(encryptStream(from(data.subarray(0, 3), data.subarray(3)), key, opts));
+      expect(ct[4]).toBe(2);
+      expect(plaintextSize(ct.length, { version: 2, chunkSize: 1024 })).toBe(n);
       const pt = await collect(decryptStream(from(ct.subarray(0, 10), ct.subarray(10, 2000), ct.subarray(2000)), key));
       expect(Buffer.from(pt).equals(Buffer.from(data))).toBe(true);
     }
   });
 
+  test('v2 matches a reference AES-256-GCM (Node crypto) chunk by chunk', async () => {
+    const { createDecipheriv, hkdfSync } = await import('node:crypto');
+    const data = new Uint8Array(nodeRandom(2500));
+    const ct = await collect(encryptStream(from(data), key, opts));
+    const header = ct.subarray(0, 41);
+    const fileKey = Buffer.from(hkdfSync('sha256', key, header.subarray(9, 41), 'rt-buddy vault v2 file key', 32));
+    const out: Buffer[] = [];
+    const chunks = [ct.subarray(41, 41 + 1040), ct.subarray(41 + 1040, 41 + 2080), ct.subarray(41 + 2080)];
+    chunks.forEach((c, i) => {
+      const nonce = Buffer.alloc(12);
+      nonce.writeBigUInt64BE(BigInt(i), 4);
+      const d = createDecipheriv('aes-256-gcm', fileKey, nonce);
+      d.setAAD(Buffer.concat([header, Buffer.of(i === 2 ? 1 : 0)]));
+      d.setAuthTag(c.subarray(c.length - 16));
+      out.push(d.update(c.subarray(0, c.length - 16)), d.final());
+    });
+    expect(Buffer.concat(out).equals(Buffer.from(data))).toBe(true);
+  });
+
+  test('still reads v1 (XChaCha20) files', async () => {
+    const data = new Uint8Array(nodeRandom(3000));
+    const ct = await collect(encryptStreamV1(from(data), key, 1024));
+    expect(ct[4]).toBe(1);
+    expect(plaintextSize(ct.length, { version: 1, chunkSize: 1024 })).toBe(3000);
+    expect(Buffer.from(await collect(decryptStream(from(ct), key))).equals(Buffer.from(data))).toBe(true);
+  });
+
+  test('a custom AES provider interoperates with the built-in one', async () => {
+    const { createCipheriv, createDecipheriv } = await import('node:crypto');
+    const nodeAes = {
+      importKey: async (raw: Uint8Array) => Buffer.from(raw),
+      seal: async (k: unknown, nonce: Uint8Array, aad: Uint8Array, pt: Uint8Array) => {
+        const c = createCipheriv('aes-256-gcm', k as Buffer, nonce);
+        c.setAAD(aad);
+        return new Uint8Array(Buffer.concat([c.update(pt), c.final(), c.getAuthTag()]));
+      },
+      open: async (k: unknown, nonce: Uint8Array, aad: Uint8Array, ct: Uint8Array) => {
+        const d = createDecipheriv('aes-256-gcm', k as Buffer, nonce);
+        d.setAAD(aad);
+        d.setAuthTag(ct.subarray(ct.length - 16));
+        return new Uint8Array(Buffer.concat([d.update(ct.subarray(0, ct.length - 16)), d.final()]));
+      },
+    };
+    const data = new Uint8Array(nodeRandom(5000));
+    const ct = await collect(encryptStream(from(data), key, { chunkSize: 1024, aes: nodeAes }));
+    expect(Buffer.from(await collect(decryptStream(from(ct), key))).equals(Buffer.from(data))).toBe(true);
+    const ct2 = await collect(encryptStream(from(data), key, opts));
+    expect(Buffer.from(await collect(decryptStream(from(ct2), key, { aes: nodeAes }))).equals(Buffer.from(data))).toBe(true);
+  });
+
   test('detects truncation, tampering and wrong keys', async () => {
     const data = new Uint8Array(nodeRandom(4000));
-    const ct = await collect(encryptStream(from(data), key, 1024));
+    const ct = await collect(encryptStream(from(data), key, opts));
     // Drop the final chunk: the new last chunk was not sealed as "last".
-    await expect(collect(decryptStream(from(ct.subarray(0, 25 + 3 * 1040)), key))).rejects.toBeInstanceOf(VaultDecryptError);
+    await expect(collect(decryptStream(from(ct.subarray(0, 41 + 3 * 1040)), key))).rejects.toBeInstanceOf(VaultDecryptError);
     const flipped = ct.slice();
     flipped[100] = flipped[100]! ^ 1;
     await expect(collect(decryptStream(from(flipped), key))).rejects.toBeInstanceOf(VaultDecryptError);
     await expect(collect(decryptStream(from(ct), new Uint8Array(32)))).rejects.toBeInstanceOf(VaultDecryptError);
+    const v1 = await collect(encryptStreamV1(from(data), key, 1024));
+    await expect(collect(decryptStream(from(v1.subarray(0, 25 + 3 * 1040)), key))).rejects.toBeInstanceOf(VaultDecryptError);
   });
 
   test('EncryptedFileSystem stores ciphertext and reads plaintext', async () => {
     const mem = new MemoryFileSystem();
-    const vault = new EncryptedFileSystem(mem, key, 1024);
+    const vault = new EncryptedFileSystem(mem, key, opts);
     const data = new TextEncoder().encode('RTB file number 910001234 '.repeat(200));
     await vault.writeFile('/case/secret.txt', data);
     expect(Buffer.from(mem.files.get('/case/secret.txt')!).toString()).not.toContain('910001234');
