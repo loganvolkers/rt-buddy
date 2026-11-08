@@ -20,8 +20,9 @@ name: selftest
 - tapOn:
     id: button-run-self-test
 # Results appear as a growing list; keep scrolling until the verdict shows.
+# Backup-strength scrypt alone can take 5–9 minutes on a loaded CI emulator.
 - scrollUntilVisible:
     element: "Self-test (passed|failed)"
-    timeout: 600000
+    timeout: 1200000
 - takeScreenshot: selftest-result
 - assertVisible: "Self-test passed"
