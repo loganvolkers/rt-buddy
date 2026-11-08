@@ -191,8 +191,8 @@ describe('RT Buddy app', () => {
     });
     await renderApp(vault);
     await newCase('Gallery import');
-    await user.press(screen.getByRole('button', { name: 'Import photos, screenshots or videos' }));
-    expect(await screen.findByText(/Imported 1 item/)).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Import from gallery' }));
+    expect(await screen.findByText(/Added 1 item/)).toBeOnTheScreen();
     expect(discarded).toEqual(['file:///cache/ImagePicker/gallery1.jpg']);
     const [id] = await vault.fs.list(CASES_DIR);
     const m = await loadCase(vault.fs, `${CASES_DIR}/${id}`);
@@ -209,8 +209,8 @@ describe('RT Buddy app', () => {
     });
     await renderApp(vault);
     await newCase('Document import');
-    await user.press(screen.getByRole('button', { name: 'Import a file (PDF, document, email)' }));
-    expect(await screen.findByText(/Imported 1 file/)).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Import a file' }));
+    expect(await screen.findByText(/Added 1 file/)).toBeOnTheScreen();
     expect(discarded).toEqual(['file:///cache/DocumentPicker/lease.pdf']);
     const [id] = await vault.fs.list(CASES_DIR);
     const m = await loadCase(vault.fs, `${CASES_DIR}/${id}`);
