@@ -58,8 +58,8 @@ The case data is mostly files, not rows, so SQLCipher did not fit. `EncryptedFil
 
 ## Known gaps in Milestone 1
 
-- The Android app has not been run on a device or emulator (this environment had no Android SDK). It typechecks against Expo SDK 58 and `expo export --platform android` compiles it to Hermes bytecode.
-- Live OpenTimestamps calendars were unreachable from the build environment, so stamping was tested against a local fake that speaks the real protocol. Run `rtb stamp` once against the real calendars to confirm.
+- Emulator Maestro coverage and screen tests exist in CI; a first personal-device smoke test and Play internal track still need a human (see `docs/testing.md`).
+- Live OpenTimestamps calendars were unreachable from the original build environment, so most stamping was tested against a local fake that speaks the real protocol. The Maestro `stamp-live` flow and a phone smoke test exercise the real calendars.
 - RTB links and limits in `rules/bc-rtb.2026-1.json` were written from memory because gov.bc.ca was unreachable. `reviewedAt` is `null` until someone checks them.
 - PDFs use the standard Helvetica font, which only covers Western European characters. Other scripts print as `?` in the PDF (the HTML copy is fine). Embed a Noto font later.
 - Video compression on the phone is not built yet: oversized videos are flagged, and the CLI's `rtb fit` can split them.

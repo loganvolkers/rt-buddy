@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, type TextInputProps } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { StampStatus } from '@rt-buddy/core';
 
@@ -19,12 +19,41 @@ export function useColors() {
     : { bg: '#ffffff', card: '#f4f5f7', fg: '#111111', muted: '#4a4a4a', line: '#d0d0d0', accent: '#0b57d0', accentFg: '#ffffff', danger: '#b3261e', ok: '#146c2e', warn: '#7a5900' };
 }
 
-export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
+/** Edge-to-edge Android ignores adjustResize; lift sticky footers above the soft keyboard. */
+function useKeyboardHeight() {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', (e) => setHeight(e.endCoordinates.height));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return height;
+}
+
+export function Screen({ children, scroll = true, footer }: { children: ReactNode; scroll?: boolean; footer?: ReactNode }) {
   const c = useColors();
+  const keyboardHeight = useKeyboardHeight();
   const body = <View style={styles.inner}>{children}</View>;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['bottom', 'left', 'right']}>
-      {scroll ? <ScrollView contentContainerStyle={{ paddingBottom: 48 }} keyboardShouldPersistTaps="handled">{body}</ScrollView> : body}
+      {scroll ? (
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingBottom: footer ? 24 : 48 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        >
+          {body}
+        </ScrollView>
+      ) : (
+        <View style={{ flex: 1 }}>{body}</View>
+      )}
+      {footer ? (
+        <View style={[styles.footer, { borderTopColor: c.line, backgroundColor: c.bg, marginBottom: keyboardHeight }]}>{footer}</View>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -156,6 +185,7 @@ export function Busy({ label }: { label: string }) {
 
 const styles = StyleSheet.create({
   inner: { padding: 16, gap: 8 },
+  footer: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8, borderTopWidth: StyleSheet.hairlineWidth },
   title: { fontSize: 26, fontWeight: '700', marginBottom: 8 },
   heading: { fontSize: 20, fontWeight: '600', marginTop: 16, marginBottom: 4 },
   body: { fontSize: 17, lineHeight: 24 },

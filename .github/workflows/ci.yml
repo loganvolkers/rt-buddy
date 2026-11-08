@@ -16,7 +16,8 @@ concurrency:
 jobs:
   test:
     name: Typecheck and unit tests
-    runs-on: ubuntu-latest
+    # Pin 24.04: ubuntu-latest has flipped to a pre-release suite without ffmpeg in main.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -40,7 +41,7 @@ jobs:
 
   cli-black-box:
     name: CLI black-box tests (bats)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

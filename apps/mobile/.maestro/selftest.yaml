@@ -1,5 +1,7 @@
 appId: ca.rtbuddy
 name: selftest
+tags:
+  - slow
 ---
 - launchApp:
     clearState: true
@@ -20,8 +22,9 @@ name: selftest
 - tapOn:
     id: button-run-self-test
 # Results appear as a growing list; keep scrolling until the verdict shows.
+# Full-strength scrypt on a CI emulator can take several minutes by itself.
 - scrollUntilVisible:
     element: "Self-test (passed|failed)"
-    timeout: 600000
+    timeout: 900000
 - takeScreenshot: selftest-result
 - assertVisible: "Self-test passed"

@@ -1,0 +1,19 @@
+# Dismiss the soft keyboard without sending Android Back (which leaves the screen
+# when the keyboard is already down). Tap a non-editable heading on the current form.
+appId: ca.rtbuddy
+---
+- runFlow:
+    when:
+      visible: "Write down what happened.*"
+    commands:
+      - tapOn: "Write down what happened.*"
+- runFlow:
+    when:
+      visible: "Becomes part of the file name.*"
+    commands:
+      - tapOn: "Becomes part of the file name.*"
+- runFlow:
+    when:
+      visible: "The RTB asks for time codes.*"
+    commands:
+      - tapOn: "The RTB asks for time codes.*"

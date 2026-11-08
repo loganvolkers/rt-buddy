@@ -6,7 +6,7 @@ It is free, open source (MIT), and **local-first**: no accounts, no servers, no 
 
 > RT Buddy helps you follow the RTB's evidence procedure. It does not give legal advice. For help with your situation, contact the [Tenant Resource & Advisory Centre (TRAC)](https://tenants.bc.ca/) or a lawyer.
 
-**Status:** Milestone 1. The core library and the `rtb` command-line tool are tested end to end. The Android app typechecks and bundles, but has not been run on a device yet.
+**Status:** Milestone 1. The core library and the `rtb` command-line tool are tested end to end. The Android app typechecks, bundles, and has automated emulator (Maestro) and screen tests; install a preview APK to smoke-test on your own phone (see [docs/testing.md](docs/testing.md)).
 
 ## What it does
 
@@ -141,18 +141,10 @@ Every exported package has a `verification/` folder and a `Verification-Appendix
 ## Development
 
 ```bash
-pnpm -r typecheck
+pnpm check
 ```
 
-```bash
-pnpm -r test
-```
-
-```bash
-pnpm lint
-```
-
-See [docs/testing.md](docs/testing.md) for every test layer (unit, property-based, black-box CLI, screen tests, Storybook screenshots, Android emulator, Firebase Test Lab, nightly live checks) and how to run each one.
+That runs typecheck, lint, and all package tests. See [docs/testing.md](docs/testing.md) for every test layer (unit, property-based, black-box CLI, screen tests, Storybook screenshots, Android emulator, Firebase Test Lab, nightly live checks), how to install a preview build on your phone, and the first Google Play / EAS release path.
 
 The core tests check our OpenTimestamps proofs byte for byte against the reference JavaScript library, and that the official EAS SDK verifies our signatures. The CLI test runs the real `rtb` binary on photos and a video made with ffmpeg, against a local stand-in for the OpenTimestamps calendars, and then runs the package's own `verify-eas.mjs`.
 

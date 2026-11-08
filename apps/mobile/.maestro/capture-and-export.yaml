@@ -11,26 +11,38 @@ name: capture-and-export
     env:
       TITLE: "Heat not working"
 
-# A written note
+# A written note. Sticky footer lifts above the keyboard; blur first so the tap
+# is reliable even if the keyboard animation is slow on CI emulators.
 - tapOn:
     id: button-write-a-note
 - tapOn:
-    id: field-title
-- inputText: "Call with landlord"
-- tapOn:
     id: field-note
 - inputText: "Landlord said the heat would be fixed next week."
-- tapOn:
-    id: field-why-it-matters
-- inputText: "Shows I reported the problem"
-- hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: button-save-note
+- runFlow: subflows/blur-fields.yaml
 - tapOn:
     id: button-save-note
 - extendedWaitUntil:
     visible: "Evidence #1"
+    timeout: 30000
+- tapOn:
+    id: field-title
+- eraseText: 20
+- inputText: "Call with landlord"
+# Title keyboard covers lower fields; blur then scroll before Why it matters.
+- runFlow: subflows/blur-fields.yaml
+- scrollUntilVisible:
+    element:
+      id: field-why-it-matters
+- tapOn:
+    id: field-why-it-matters
+- inputText: "Shows I reported the problem"
+- runFlow: subflows/blur-fields.yaml
+- tapOn:
+    id: button-save
+# "Saved." is at the top; the form may still be scrolled to Why it matters.
+- scrollUntilVisible:
+    element: "Saved."
+    direction: UP
     timeout: 30000
 - back
 
@@ -49,29 +61,25 @@ name: capture-and-export
     id: field-title
 - eraseText: 20
 - inputText: "Cold radiator"
-- hideKeyboard
 - scrollUntilVisible:
     element:
       id: field-what-it-shows
 - tapOn:
     id: field-what-it-shows
 - inputText: "Radiator in the bedroom is cold to the touch."
-- hideKeyboard
 - scrollUntilVisible:
     element:
       id: field-why-it-matters
 - tapOn:
     id: field-why-it-matters
 - inputText: "Shows the heat is still not working"
-- hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: button-save
+- runFlow: subflows/blur-fields.yaml
 - tapOn:
     id: button-save
 - scrollUntilVisible:
     element: "Saved."
     direction: UP
+    timeout: 30000
 - back
 
 # Timeline shows both items, not yet timestamped
@@ -92,8 +100,14 @@ name: capture-and-export
 - scrollUntilVisible:
     element: "Export (a draft )?package"
 - tapOn: "Export (a draft )?package"
+# API 34 often routes the chooser straight into Bluetooth; dialogTitle is ignored.
+# Confirm a system share UI, dismiss it, then check the in-app success copy.
 - extendedWaitUntil:
-    visible: ".*(Save or send the evidence package|Share|Nearby).*"
-    timeout: 60000
+    visible: ".*(Bluetooth|Share|Nearby|Copy|Scanning|Available devices|Choose).*"
+    timeout: 90000
 - takeScreenshot: share-sheet
 - back
+- extendedWaitUntil:
+    visible: "Package RTB-Evidence-.* is ready.*"
+    timeout: 30000
+

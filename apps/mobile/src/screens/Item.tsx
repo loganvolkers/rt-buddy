@@ -89,7 +89,7 @@ export function ItemScreen({ route, navigation }: NativeStackScreenProps<RootSta
   const blocks = last?.ots.bitcoin?.map((b) => b.height).join(', ');
 
   return (
-    <Screen>
+    <Screen footer={<Button label="Save" onPress={save} disabled={!!busy} />}>
       <Title>
         Evidence #{item.seq}
       </Title>
@@ -119,8 +119,6 @@ export function ItemScreen({ route, navigation }: NativeStackScreenProps<RootSta
           </View>
         </>
       ) : null}
-
-      <Button label="Save" onPress={save} disabled={!!busy} />
 
       <Heading>Proof</Heading>
       <StampBadge status={itemStampStatus(item)} />
