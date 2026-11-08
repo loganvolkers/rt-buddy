@@ -19,6 +19,8 @@ name: capture-and-export
     id: field-note
 - inputText: "Landlord said the heat would be fixed next week."
 - runFlow: subflows/blur-fields.yaml
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     id: button-save-note
 - extendedWaitUntil:
@@ -37,16 +39,15 @@ name: capture-and-export
     id: field-why-it-matters
 - inputText: "Shows I reported the problem"
 - runFlow: subflows/blur-fields.yaml
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     id: button-save
-# "Saved." sits in the sticky footer; blur again so Android Back leaves the screen
-# instead of only dismissing a leftover keyboard.
 - scrollUntilVisible:
     element: "Saved."
     direction: UP
     timeout: 30000
-- runFlow: subflows/blur-fields.yaml
-- back
+- runFlow: subflows/leave-item.yaml
 - extendedWaitUntil:
     visible:
       id: button-take-a-photo
@@ -67,6 +68,7 @@ name: capture-and-export
     id: field-title
 - eraseText: 20
 - inputText: "Cold radiator"
+- runFlow: subflows/blur-fields.yaml
 - scrollUntilVisible:
     element:
       id: field-what-it-shows
@@ -80,14 +82,15 @@ name: capture-and-export
     id: field-why-it-matters
 - inputText: "Shows the heat is still not working"
 - runFlow: subflows/blur-fields.yaml
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     id: button-save
 - scrollUntilVisible:
     element: "Saved."
     direction: UP
     timeout: 30000
-- runFlow: subflows/blur-fields.yaml
-- back
+- runFlow: subflows/leave-item.yaml
 - extendedWaitUntil:
     visible: ".*Cold radiator.*"
     timeout: 30000

@@ -1,0 +1,15 @@
+# Leave the Item screen after editing. Android Back dismisses the soft keyboard
+# when it is still up, so one Back is not enough — keep going while the Item
+# title ("Evidence #N") is still on screen. Case timeline cards use a different
+# string ("#N · title"), so this does not overshoot onto Cases.
+appId: ca.rtbuddy
+---
+- runFlow: blur-fields.yaml
+- waitForAnimationToEnd:
+    timeout: 5000
+- back
+- runFlow:
+    when:
+      visible: "Evidence #[0-9]+"
+    commands:
+      - back

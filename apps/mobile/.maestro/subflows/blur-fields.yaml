@@ -1,6 +1,5 @@
 # Dismiss the soft keyboard without sending Android Back (which leaves the screen
-# when the keyboard is already down). Tap non-editable copy on the current form.
-# Include help near lower fields so this still works after scrolling to Why it matters.
+# when the keyboard is already down). Tap non-editable help near the focused field.
 appId: ca.rtbuddy
 ---
 - runFlow:
@@ -28,8 +27,3 @@ appId: ca.rtbuddy
       visible: "The RTB asks for the times of the important parts.*"
     commands:
       - tapOn: "The RTB asks for the times of the important parts.*"
-- runFlow:
-    when:
-      visible: "Evidence #[0-9]+"
-    commands:
-      - tapOn: "Evidence #[0-9]+"
