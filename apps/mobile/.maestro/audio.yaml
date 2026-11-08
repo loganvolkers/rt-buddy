@@ -1,4 +1,4 @@
-appId: org.rtbuddy.app
+appId: ca.rtbuddy
 name: audio
 ---
 - launchApp:

@@ -9,7 +9,7 @@
       "android"
     ],
     "android": {
-      "package": "org.rtbuddy.app",
+      "package": "ca.rtbuddy",
       "allowBackup": false,
       "permissions": [
         "android.permission.CAMERA",

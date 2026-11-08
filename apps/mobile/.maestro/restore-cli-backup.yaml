@@ -1,6 +1,6 @@
 # Restores a backup made by the rtb CLI (pushed to Downloads by e2e/run.sh),
 # proving the case format moves from computer to phone.
-appId: org.rtbuddy.app
+appId: ca.rtbuddy
 name: restore-cli-backup
 ---
 - launchApp:
