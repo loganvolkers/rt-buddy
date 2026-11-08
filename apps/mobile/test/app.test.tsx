@@ -1,4 +1,5 @@
 import { screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import { Keyboard } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
@@ -66,6 +67,23 @@ describe('RT Buddy app', () => {
     const root = `${CASES_DIR}/${ids[0]}`;
     expect((await verifyCase(vault.fs, root)).every((r) => r.ok)).toBe(true);
     expect(await unlockCase(vault.fs, root, { key: vault.key })).toMatchObject({ rtbFileNumber: '910001234', disputeAccessCode: 'SECRET-77' });
+  });
+
+  test('saving closes the keyboard, so Android Back leaves the screen in one press', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    const { vault } = makeTestVault();
+    await renderApp(vault);
+    await newCase('Heat not working');
+    dismiss.mockClear();
+    await addNote('Call with landlord', 'Landlord said the heat would be fixed next week.', 'Shows I reported it');
+    expect(dismiss).toHaveBeenCalled();
+
+    dismiss.mockClear();
+    await user.type(screen.getByLabelText('Why it matters'), ' again');
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved.')).toBeOnTheScreen();
+    expect(dismiss).toHaveBeenCalled();
+    dismiss.mockRestore();
   });
 
   test('camera photo is imported, described, and the temp copy discarded', async () => {

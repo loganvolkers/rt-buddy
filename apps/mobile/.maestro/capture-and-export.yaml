@@ -103,11 +103,11 @@ name: capture-and-export
 # API 34 often routes the chooser straight into Bluetooth; dialogTitle is ignored.
 # Confirm a system share UI, dismiss it, then check the in-app success copy.
 - extendedWaitUntil:
-    visible: ".*(Bluetooth|Share|Nearby|Copy|Scanning|Available devices|Choose).*"
+    visible: ".*(Bluetooth|Share|Nearby|Copy|Scanning|Available devices|Choose).*" # selector-check: ignore (Android share sheet)
     timeout: 90000
 - takeScreenshot: share-sheet
 - back
 - extendedWaitUntil:
-    visible: "Package RTB-Evidence-.* is ready.*"
+    visible: "Package RTB-Evidence-.* is ready.*" # selector-check: ignore (file name is built in core)
     timeout: 30000
 

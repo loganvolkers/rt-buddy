@@ -3,6 +3,6 @@ appId: ca.rtbuddy
 ---
 - runFlow:
     when:
-      visible: ".*isn't responding.*"
+      visible: ".*isn't responding.*" # selector-check: ignore (Android system dialog)
     commands:
-      - tapOn: "Wait"
+      - tapOn: "Wait" # selector-check: ignore (Android system dialog)

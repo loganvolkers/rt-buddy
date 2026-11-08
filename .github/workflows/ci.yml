@@ -29,6 +29,8 @@ jobs:
       - name: Install ffmpeg (for the CLI end-to-end test)
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: pnpm install --frozen-lockfile
+      - name: Emulator flows still match the app's text and ids
+        run: pnpm check:flows
       - run: pnpm -r typecheck
       - run: pnpm lint
       - run: pnpm -r test

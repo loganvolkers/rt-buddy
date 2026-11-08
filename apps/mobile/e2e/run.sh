@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # Runs inside the emulator job: install the APK, run Speedrun, collect logs.
-# usage: run.sh <apk> <output dir>
+# usage: run.sh <apk> <output dir> [flow name...]
+# With flow names, runs only those flows (e.g. capture-and-export); otherwise all of them.
+# On failure, writes a report (failing step, last steps, screen, JS errors) to the
+# GitHub job summary when $GITHUB_STEP_SUMMARY is set, and always to the log.
 set -uo pipefail
-APK=${1:?apk}; OUT=${2:?out dir}
+APK=${1:?apk}; OUT=${2:?out dir}; shift 2
+FLOWS=("$@")
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 mkdir -p "$OUT"
 adb wait-for-device
@@ -30,18 +34,27 @@ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 
 
 # Same Maestro YAML flows; Speedrun is a drop-in runner (exclude-tags included).
 EXCLUDE_TAGS="${E2E_EXCLUDE_TAGS:-${MAESTRO_EXCLUDE_TAGS:-}}"
+TARGETS=()
+for f in "${FLOWS[@]}"; do TARGETS+=("$ROOT/apps/mobile/.maestro/${f%.yaml}.yaml"); done
+[ ${#TARGETS[@]} -eq 0 ] && TARGETS=("$ROOT/apps/mobile/.maestro")
 speedrun --version
-speedrun test "$ROOT/apps/mobile/.maestro" ${EXCLUDE_TAGS:+--exclude-tags "$EXCLUDE_TAGS"} \
+speedrun test "${TARGETS[@]}" ${EXCLUDE_TAGS:+--exclude-tags "$EXCLUDE_TAGS"} \
   --format junit --output "$OUT/speedrun-junit.xml" --debug-output "$OUT/speedrun-debug" --flatten-debug-output
 STATUS=$?
 
 if [ $STATUS -ne 0 ]; then
-  echo "::group::Screen at failure (text, id, description)"
+  adb exec-out screencap -p > "$OUT/screen-at-failure.png" 2>/dev/null || true
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
-  python3 "$ROOT/apps/mobile/e2e/ui-summary.py" "$OUT/ui.xml" || true
-  echo "::endgroup::"
 fi
 kill $LOGCAT 2>/dev/null
+if [ $STATUS -ne 0 ]; then
+  NAME=${FLOWS[*]:-all flows}
+  REPORT=$(python3 "$ROOT/apps/mobile/e2e/failure-report.py" "$OUT" "$NAME" 2>&1)
+  echo "::group::Failure report"
+  echo "$REPORT"
+  echo "::endgroup::"
+  [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+fi
 echo "::group::Self-test results from the device"
 grep -E 'RTB_SELFTEST_(RESULT|CRASH|CHECK)' "$OUT/logcat.txt" | sed 's/.*RTB_SELFTEST/RTB_SELFTEST/' || echo "(none)"
 echo "::endgroup::"

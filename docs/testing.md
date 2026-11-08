@@ -31,7 +31,9 @@ With a device or emulator connected and the app installed:
 bash apps/mobile/e2e/run.sh path/to/app.apk e2e-out
 ```
 
-Flow tip: do not put `hideKeyboard` immediately before a tap on Android. It sends the Back key, and if the soft keyboard is already down that leaves the current screen. Prefer `subflows/blur-fields.yaml` (tap help text to dismiss the keyboard) and sticky footer actions. Sticky footers also lift above the keyboard via `keyboardDidShow` padding because edge-to-edge Android ignores `adjustResize`. Flows stay in Maestro YAML; CI runs them with [Speedrun](https://github.com/hubastard/speedrun).
+Add a flow name to run just that one: `bash apps/mobile/e2e/run.sh path/to/app.apk e2e-out capture-and-export`.
+
+Flow tip: do not put `hideKeyboard` immediately before a tap on Android. It sends the Back key, and if the soft keyboard is already down that leaves the current screen. Prefer `subflows/blur-fields.yaml` (tap help text to dismiss the keyboard) and sticky footer actions. Sticky footers also lift above the keyboard via `keyboardDidShow` padding because edge-to-edge Android ignores `adjustResize`. Every `Button` closes the keyboard when pressed, so after a Save one `back` leaves the screen. Flows stay in Maestro YAML; CI runs them with [Speedrun](https://github.com/hubastard/speedrun).
 
 The local fake OpenTimestamps calendar is handy for manual testing too:
 
@@ -53,7 +55,7 @@ Never regenerate them outside the container: fonts render slightly differently a
 ## CI workflows
 
 - **CI** (every push and PR): typecheck, all unit and end-to-end tests, the Android JS bundle, and the bats suite with all outside verifiers.
-- **Android** (changes to the app, core or CLI; nightly): release APK, permission and tracker checks, then Speedrun on a KVM-accelerated emulator. On failure the log shows the screen's elements; results, logcat and screenshots are uploaded as artifacts.
+- **Android** (changes to the app, core or CLI; nightly): release APK, permission and tracker checks, then Speedrun with one KVM-accelerated emulator per flow, in parallel. A failed flow writes a report to the job summary: the failing step, the steps before it, the elements on screen, JavaScript errors, and how to re-run only that flow. Results, logcat and screenshots are uploaded as `e2e-results-<flow>` artifacts. Changes to stories, screen tests, core tests and docs don't trigger it.
 - **Storybook** (part of CI): every story renders without errors, passes axe in light and dark mode, and matches its screenshot.
 - **Update screenshots** (label `update-screenshots` or manual): regenerates the baselines.
 - **Firebase Test Lab** (after each successful Android run on `main`): the same APK on real phones. Skipped until set up.
@@ -88,6 +90,16 @@ cd apps/cli && ../../node_modules/.bin/bats test/bats
 A green `pnpm check` plus a green **Android** workflow (Speedrun on the emulator) is the bar for "ready for manual device testing." Firebase Test Lab is optional until its secrets are configured.
 
 Pull-request Android runs skip the `slow`-tagged on-device self-test (scrypt). That flow still runs on `main`, schedule, and manual workflow_dispatch. To run one flow locally while iterating: `speedrun test apps/mobile/.maestro/capture-and-export.yaml`.
+
+## Iterating on emulator flows
+
+An Android run used to cost about 35 minutes per push (20 to build the APK, 15 for the flows in a row), and cloud agent sessions have no emulator, so fixing a flow by trial and error could take a day. Now:
+
+- **Before you push**, `pnpm check` (and CI) runs `pnpm check:flows`. It checks in about a second that every text and test id the flows look for still exists in the app. If you rename a button or change a heading, update the flow in the same commit. Lines about other apps' screens are marked `# selector-check: ignore (<why>)`.
+- **The APK is cached** by a hash of everything that goes into it. A push that changes only flows or e2e scripts skips the build. Pull requests build only the emulator's ABI (x86_64); `main` also builds arm64 for real phones.
+- **Flows run in parallel**, one emulator each, and all of them report. Fix every failing flow in one push.
+- **Read the job summary first.** It shows the failing step and the steps before it, not just the final screen.
+- **Re-run one flow without a build:** Actions → Android → Run workflow, pick your branch, set `flows` (e.g. `capture-and-export`) and `apk-run-id` (the id in the URL of a run that built the APK you want). The run takes a few minutes. With `gh`: `gh workflow run android.yml --ref <branch> -f flows=capture-and-export -f apk-run-id=<id>`. Use it only for flow-only changes; an app change needs a new APK, so leave `apk-run-id` empty.
 
 ## Manual testing on your Android phone
 
