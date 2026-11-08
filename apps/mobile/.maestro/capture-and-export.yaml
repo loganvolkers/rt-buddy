@@ -39,8 +39,10 @@ name: capture-and-export
 - runFlow: subflows/blur-fields.yaml
 - tapOn:
     id: button-save
-- extendedWaitUntil:
-    visible: "Saved."
+# "Saved." is at the top; the form may still be scrolled to Why it matters.
+- scrollUntilVisible:
+    element: "Saved."
+    direction: UP
     timeout: 30000
 - back
 
@@ -74,8 +76,9 @@ name: capture-and-export
 - runFlow: subflows/blur-fields.yaml
 - tapOn:
     id: button-save
-- extendedWaitUntil:
-    visible: "Saved."
+- scrollUntilVisible:
+    element: "Saved."
+    direction: UP
     timeout: 30000
 - back
 
