@@ -1,4 +1,4 @@
-import { bytesToUtf8, utf8ToBytes } from './bytes';
+import { bytesToUtf8, concatBytes, utf8ToBytes } from './bytes';
 import {
   addEvidence,
   addNote,
@@ -20,7 +20,7 @@ import { DEFAULT_OTS_CONFIG, FakeCalendarNetwork } from './ots';
 import { exportPackage, listFilesRecursive, zipDirectory } from './package';
 import { importCaseBackup, writeCaseBackup } from './backup';
 import { defaultRules } from './rules';
-import { EncryptedFileSystem } from './vault';
+import { type AesGcmProvider, EncryptedFileSystem, decryptStream, encryptStream, nobleAesGcm } from './vault';
 import { renderPdf } from './docs';
 import { openSecrets, sealSecrets } from './secrets';
 
@@ -43,7 +43,7 @@ export interface SelfTestResult {
   ok: boolean;
   checks: SelfTestCheck[];
   /** Throughput figures in MB/s, for spotting slow phones. */
-  speed: { sha256: number; vaultWrite: number; vaultRead: number };
+  speed: { sha256: number; vaultWrite: number; vaultRead: number; nativeSha256?: number };
   engine: string;
 }
 
@@ -53,6 +53,8 @@ export interface SelfTestOptions {
   scratchDir: string;
   /** Size of the large-file test. Default 64 MB. */
   sizeMB?: number;
+  /** Platform AES-GCM to test (phones pass the native one). Checked against the built-in one. */
+  aes?: AesGcmProvider;
   now?: () => number;
   onCheck?: (c: SelfTestCheck) => void;
 }
@@ -80,7 +82,7 @@ export async function runSelfTest(opts: SelfTestOptions): Promise<SelfTestResult
   const now = opts.now ?? (() => Date.now());
   const size = (opts.sizeMB ?? 64) * 1_000_000;
   const checks: SelfTestCheck[] = [];
-  const speed = { sha256: 0, vaultWrite: 0, vaultRead: 0 };
+  const speed: SelfTestResult['speed'] = { sha256: 0, vaultWrite: 0, vaultRead: 0 };
   const dir = opts.scratchDir;
 
   const check = async (name: string, fn: () => Promise<string | void>) => {
@@ -97,8 +99,30 @@ export async function runSelfTest(opts: SelfTestOptions): Promise<SelfTestResult
   };
   const mbps = (ms: number) => Math.round((size / 1_000_000 / Math.max(ms, 1)) * 1000 * 10) / 10;
 
+  const aes = opts.aes ?? nobleAesGcm;
   await opts.fs.remove(dir);
   await opts.fs.mkdirp(dir);
+
+  if (opts.aes) {
+    await check('platform AES-GCM matches the built-in one', async () => {
+      const key = new Uint8Array(32).map((_, i) => i * 3);
+      const data = new Uint8Array(300_000).map((_, i) => (i * 7) & 0xff);
+      const collect = async (it: AsyncIterable<Uint8Array>) => {
+        const parts: Uint8Array[] = [];
+        for await (const c of it) parts.push(c);
+        return concatBytes(...parts);
+      };
+      const one = async function* () {
+        yield data;
+      };
+      const native = await collect(encryptStream(one(), key, { chunkSize: 65536, aes }));
+      const back = await collect(decryptStream((async function* () { yield native; })(), key, { aes: nobleAesGcm }));
+      if (back.length !== data.length || back.some((b, i) => b !== data[i])) throw new Error('native output does not decrypt with the built-in AES-GCM');
+      const builtIn = await collect(encryptStream(one(), key, { chunkSize: 65536, aes: nobleAesGcm }));
+      const back2 = await collect(decryptStream((async function* () { yield builtIn; })(), key, { aes }));
+      if (back2.length !== data.length || back2.some((b, i) => b !== data[i])) throw new Error('built-in output does not decrypt with the native AES-GCM');
+    });
+  }
 
   await check('engine: random, BigInt, Intl time zones, normalize', async () => {
     const c = (globalThis as { crypto?: { getRandomValues?: unknown } }).crypto;
@@ -123,9 +147,22 @@ export async function runSelfTest(opts: SelfTestOptions): Promise<SelfTestResult
     return `${speed.sha256} MB/s`;
   });
 
+  if (opts.fs.sha256) {
+    await check(`native SHA-256 of ${size / 1_000_000} MB`, async () => {
+      const p = joinPath(dir, 'plain.bin');
+      await opts.fs.writeStream(p, pattern(size));
+      const t0 = now();
+      const hex = await opts.fs.sha256!(p);
+      speed.nativeSha256 = mbps(now() - t0);
+      await opts.fs.remove(p);
+      if (hex.toLowerCase() !== expectedHash) throw new Error('native hash differs from the built-in one');
+      return `${speed.nativeSha256} MB/s`;
+    });
+  }
+
   await check(`vault write and read ${size / 1_000_000} MB`, async () => {
     const key = new Uint8Array(32).map((_, i) => i);
-    const vault = new EncryptedFileSystem(opts.fs, key);
+    const vault = new EncryptedFileSystem(opts.fs, key, { aes });
     const p = joinPath(dir, 'vault', 'big.bin');
     let t0 = now();
     await vault.writeStream(p, pattern(size));
@@ -159,7 +196,7 @@ export async function runSelfTest(opts: SelfTestOptions): Promise<SelfTestResult
 
   await check('full case: capture, stamp, upgrade, verify, export, backup, restore', async () => {
     const key = new Uint8Array(32).map((_, i) => 255 - i);
-    const fs = new EncryptedFileSystem(opts.fs, key);
+    const fs = new EncryptedFileSystem(opts.fs, key, { aes });
     const root = joinPath(dir, 'case');
     await createCase(fs, root, { title: 'Self-test', rtbFileNumber: '910000000', disputeAccessCode: 'SELFTEST-CODE' }, { key });
     const secrets = await unlockCase(fs, root, { key });
@@ -197,7 +234,7 @@ export async function runSelfTest(opts: SelfTestOptions): Promise<SelfTestResult
 
   await check('UTF-8 text survives the vault', async () => {
     const key = new Uint8Array(32).fill(9);
-    const fs = new EncryptedFileSystem(opts.fs, key);
+    const fs = new EncryptedFileSystem(opts.fs, key, { aes });
     const text = 'Notes — “quotes”, café, 日本語, emoji 🏠';
     await fs.writeFile(joinPath(dir, 'utf8.txt'), utf8ToBytes(text));
     const back = bytesToUtf8(await fs.readFile(joinPath(dir, 'utf8.txt')));

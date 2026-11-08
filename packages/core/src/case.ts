@@ -43,6 +43,27 @@ export function safeFileName(name: string): string {
   return (cleaned || 'file').slice(0, 120);
 }
 
+/** Like hashingTee, but for a hash computed elsewhere: only counts bytes. */
+function countingTee(source: AsyncIterable<Uint8Array>, sha256: string) {
+  if (!/^[0-9a-f]{64}$/i.test(sha256)) throw new Error('sha256 must be 64 hex characters');
+  let size = 0;
+  let done = false;
+  async function* gen() {
+    for await (const chunk of source) {
+      size += chunk.length;
+      yield chunk;
+    }
+    done = true;
+  }
+  return {
+    stream: gen(),
+    result: () => {
+      if (!done) throw new Error('countingTee: stream not fully consumed');
+      return { hex: sha256.toLowerCase(), size };
+    },
+  };
+}
+
 /** Text that goes into the signed attestation for an item. */
 export function attestedText(item: Pick<EvidenceItem, 'title' | 'description'>): string {
   return [item.title.trim(), item.description.trim()].filter(Boolean).join(' — ');
@@ -173,6 +194,12 @@ export interface AddEvidenceInput {
   capturedAt?: Date | string;
   keyPoints?: KeyPoint[];
   sourceUrl?: string;
+  /**
+   * SHA-256 of the source, if the platform already computed it natively
+   * (phones). The caller must make sure `source` yields exactly those bytes,
+   * for example by hashing the file before and after reading it.
+   */
+  sha256?: string;
 }
 
 function defaultTitle(name: string): string {
@@ -219,7 +246,7 @@ export async function addEvidence(fs: FileSystemPort, root: string, input: AddEv
   const id = randomId('ev-');
   const name = safeFileName(input.originalName);
   const path = `originals/${id}/${name}`;
-  const tee = hashingTee(input.source);
+  const tee = input.sha256 ? countingTee(input.source, input.sha256) : hashingTee(input.source);
   await fs.writeStream(joinPath(root, path), tee.stream);
   const { hex, size } = tee.result();
   const capturedAt = input.capturedAt ? new Date(input.capturedAt).toISOString() : nowIso();

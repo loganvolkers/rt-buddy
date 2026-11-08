@@ -2,6 +2,7 @@ import { Directory, Paths } from 'expo-file-system';
 import { useState } from 'react';
 import { type SelfTestCheck, type SelfTestResult, runSelfTest } from '@rt-buddy/core';
 import { ExpoFileSystem } from '../expo-fs';
+import { expoAesGcm } from '../native-crypto';
 import { Body, Busy, Button, Card, Heading, Notice, Screen, Title } from '../ui';
 
 /**
@@ -26,6 +27,7 @@ export function DiagnosticsScreen() {
         fs,
         scratchDir: '/run',
         sizeMB: 16,
+        aes: expoAesGcm,
         onCheck: (c) => {
           console.log(`RTB_SELFTEST_CHECK ${JSON.stringify(c)}`);
           setChecks((prev) => [...prev, c]);

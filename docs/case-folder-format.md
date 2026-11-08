@@ -95,7 +95,13 @@ Standard OpenTimestamps detached proofs for the `.eas.json` file beside them, re
 
 ### Vault encryption (phone)
 
-Every file is stored as: `"RTBV"`, version byte `1`, chunk size (u32 big-endian, default 65 536), a 16-byte nonce prefix, then chunks sealed with XChaCha20-Poly1305 under nonce = prefix ‖ u64 big-endian chunk index. Associated data is the header plus a byte that is `1` only for the last chunk, so truncating, reordering or extending a file makes it fail to decrypt.
+Every file is encrypted in chunks so large videos stream. Version 2 (written now):
+
+- header: `"RTBV"`, version byte `2`, chunk size (u32 big-endian, default 1 MiB), 32-byte random salt;
+- per-file key: HKDF-SHA256(vault key, salt, info `"rt-buddy vault v2 file key"`), 32 bytes;
+- each chunk: AES-256-GCM under the file key, nonce = 4 zero bytes ‖ u64 big-endian chunk index, output ciphertext ‖ 16-byte tag.
+
+Associated data is the header plus a byte that is `1` only for the last chunk, so truncating, reordering or extending a file makes it fail to decrypt. AES-GCM lets the phone use the platform's native implementation; the per-file key keeps counter nonces unique. Version 1 files (XChaCha20-Poly1305 under the vault key, 16-byte nonce prefix) are still readable.
 
 ## Evidence package (`rt-buddy/package` v1)
 
