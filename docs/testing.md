@@ -68,3 +68,15 @@ Never regenerate them outside the container: fonts render slightly differently a
    - optional variable `FTL_DEVICES`: space-separated device specs such as `model=oriole,version=33 model=a10,version=29`. The job log lists the available physical devices.
 
 Test Lab bills physical-device time per minute beyond the free daily quota. With two devices and an 8-minute limit per run, a run costs well under a dollar.
+
+## Building on Expo (EAS)
+
+The app is linked to the Expo project `29808f3a-229f-4614-99ba-9d48964a883e` (`extra.eas.projectId` in `apps/mobile/app.json`), with build profiles in `apps/mobile/eas.json`:
+
+- `preview`: an installable APK for your own phone;
+- `development`: a dev-client APK for working with Metro;
+- `production`: a signed app bundle for Google Play (later).
+
+To build from GitHub, create an access token at expo.dev (Account settings → Access tokens), add it as the repository secret `EXPO_TOKEN`, then run the **EAS build** workflow from the Actions tab. Locally: `cd apps/mobile && npx eas-cli build --platform android --profile preview`.
+
+Releases for F-Droid are built from source by F-Droid itself, so EAS is a convenience, not a dependency.
