@@ -148,6 +148,12 @@ pnpm -r typecheck
 pnpm -r test
 ```
 
+```bash
+pnpm lint
+```
+
+See [docs/testing.md](docs/testing.md) for every test layer (unit, property-based, black-box CLI, screen tests, Storybook screenshots, Android emulator, Firebase Test Lab, nightly live checks) and how to run each one.
+
 The core tests check our OpenTimestamps proofs byte for byte against the reference JavaScript library, and that the official EAS SDK verifies our signatures. The CLI test runs the real `rtb` binary on photos and a video made with ffmpeg, against a local stand-in for the OpenTimestamps calendars, and then runs the package's own `verify-eas.mjs`.
 
 **Before a release**, re-check every value and link in `packages/core/rules/` against the official RTB pages, and set `reviewedAt`.

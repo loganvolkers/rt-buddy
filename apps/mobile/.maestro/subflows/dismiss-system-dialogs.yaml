@@ -1,0 +1,8 @@
+# If Android shows "<app> isn't responding" (common on loaded CI emulators), wait it out.
+appId: org.rtbuddy.app
+---
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"

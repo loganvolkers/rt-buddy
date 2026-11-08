@@ -3,6 +3,13 @@ name: selftest
 ---
 - launchApp:
     clearState: true
+- runFlow: subflows/dismiss-system-dialogs.yaml
+- extendedWaitUntil:
+    visible: "Your cases"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: button-privacy-and-help
 - tapOn:
     id: button-privacy-and-help
 - scrollUntilVisible:
