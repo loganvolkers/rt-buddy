@@ -6,7 +6,7 @@ It is free, open source (MIT), and **local-first**: no accounts, no servers, no 
 
 > RT Buddy helps you follow the RTB's evidence procedure. It does not give legal advice. For help with your situation, contact the [Tenant Resource & Advisory Centre (TRAC)](https://tenants.bc.ca/) or a lawyer.
 
-**Status:** Milestone 1. The core library and the `rtb` command-line tool are tested end to end. The Android app typechecks, bundles, and has automated emulator (Maestro) and screen tests; install a preview APK to smoke-test on your own phone (see [docs/testing.md](docs/testing.md)).
+**Status:** Milestone 1. The core library and the `rtb` command-line tool are tested end to end. The Android app typechecks, bundles, and has automated emulator (Speedrun) and screen tests; install a preview APK to smoke-test on your own phone (see [docs/testing.md](docs/testing.md)).
 
 ## What it does
 

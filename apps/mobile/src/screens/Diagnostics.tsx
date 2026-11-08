@@ -7,7 +7,7 @@ import { Body, Busy, Button, Card, Heading, Notice, Screen, Title } from '../ui'
 
 /**
  * Runs core's self-test on this phone's JavaScript engine and storage.
- * Used by the Maestro flow in CI; also handy for bug reports. Uses only
+ * Used by the Speedrun flow in CI; also handy for bug reports. Uses only
  * scratch files and an in-memory timestamp server, never the network.
  */
 export function DiagnosticsScreen() {

@@ -1,5 +1,6 @@
-# Maestro end-to-end flows for RT Buddy. Each flow starts from a clean app.
-# Run locally with a device or emulator attached:  maestro test apps/mobile/.maestro
+# Maestro-format end-to-end flows for RT Buddy (run with Speedrun).
+# Each flow starts from a clean app. With a device or emulator attached:
+#   speedrun test apps/mobile/.maestro
 flows:
   - "*.yaml"
 executionOrder:

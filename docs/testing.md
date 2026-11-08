@@ -10,7 +10,7 @@ RT Buddy is tested in layers, from fast checks on every push to real phones. Eve
 | CLI black box | bats | `apps/cli/test/bats` | The packed, installed CLI: exit codes, messages, files; no network for offline commands; packages checked with `sha256sum`, `pdftotext`, `qpdf`, axe, `ots`, and `verify-eas.mjs` after a fresh `npm install`. |
 | Screens | Jest + Testing Library | `apps/mobile/test` | Whole-app flows on an encrypted in-memory vault with fake calendars; accessible names; nothing readable on disk. |
 | APK checks | `aapt2`, `dexdump`, Exodus signatures | Android workflow | Unexpected permissions; tracker SDKs. |
-| Emulator | Maestro | `apps/mobile/.maestro` | Real Android build: camera, audio, share sheet, restoring a CLI backup, on-device self-test, live timestamp. |
+| Emulator | Speedrun (Maestro YAML) | `apps/mobile/.maestro` | Real Android build: camera, audio, share sheet, restoring a CLI backup, on-device self-test, live timestamp. |
 | Real phones | Firebase Test Lab | `apps/mobile/e2e/firebase` | Self-test and crash exploration on physical arm64 devices. |
 
 ## Running locally
@@ -31,7 +31,7 @@ With a device or emulator connected and the app installed:
 bash apps/mobile/e2e/run.sh path/to/app.apk e2e-out
 ```
 
-Maestro tip: do not put `hideKeyboard` immediately before a tap on Android. It sends the Back key, and if the soft keyboard is already down that leaves the current screen. Prefer `subflows/blur-fields.yaml` (tap help text to dismiss the keyboard) and sticky footer actions. Sticky footers also lift above the keyboard via `keyboardDidShow` padding because edge-to-edge Android ignores `adjustResize`.
+Flow tip: do not put `hideKeyboard` immediately before a tap on Android. It sends the Back key, and if the soft keyboard is already down that leaves the current screen. Prefer `subflows/blur-fields.yaml` (tap help text to dismiss the keyboard) and sticky footer actions. Sticky footers also lift above the keyboard via `keyboardDidShow` padding because edge-to-edge Android ignores `adjustResize`. Flows stay in Maestro YAML; CI runs them with [Speedrun](https://github.com/hubastard/speedrun).
 
 The local fake OpenTimestamps calendar is handy for manual testing too:
 
@@ -53,7 +53,7 @@ Never regenerate them outside the container: fonts render slightly differently a
 ## CI workflows
 
 - **CI** (every push and PR): typecheck, all unit and end-to-end tests, the Android JS bundle, and the bats suite with all outside verifiers.
-- **Android** (changes to the app, core or CLI; nightly): release APK, permission and tracker checks, then Maestro on a KVM-accelerated emulator. On failure the log shows the screen's elements; results, logcat and screenshots are uploaded as artifacts.
+- **Android** (changes to the app, core or CLI; nightly): release APK, permission and tracker checks, then Speedrun on a KVM-accelerated emulator. On failure the log shows the screen's elements; results, logcat and screenshots are uploaded as artifacts.
 - **Storybook** (part of CI): every story renders without errors, passes axe in light and dark mode, and matches its screenshot.
 - **Update screenshots** (label `update-screenshots` or manual): regenerates the baselines.
 - **Firebase Test Lab** (after each successful Android run on `main`): the same APK on real phones. Skipped until set up.
@@ -85,13 +85,13 @@ That runs typecheck, lint, and every package's unit / screen / CLI end-to-end te
 cd apps/cli && ../../node_modules/.bin/bats test/bats
 ```
 
-A green `pnpm check` plus a green **Android** workflow (Maestro on the emulator) is the bar for "ready for manual device testing." Firebase Test Lab is optional until its secrets are configured.
+A green `pnpm check` plus a green **Android** workflow (Speedrun on the emulator) is the bar for "ready for manual device testing." Firebase Test Lab is optional until its secrets are configured.
 
-Pull-request Android runs skip the `slow`-tagged on-device self-test (scrypt). That flow still runs on `main`, schedule, and manual workflow_dispatch. To run one flow locally while iterating: `maestro test apps/mobile/.maestro/capture-and-export.yaml`.
+Pull-request Android runs skip the `slow`-tagged on-device self-test (scrypt). That flow still runs on `main`, schedule, and manual workflow_dispatch. To run one flow locally while iterating: `speedrun test apps/mobile/.maestro/capture-and-export.yaml`.
 
 ## Manual testing on your Android phone
 
-1. **Confirm local + CI quality first.** Run `pnpm check`. On GitHub, the latest **CI** and **Android** runs for the branch should be green (APK permissions/trackers + Maestro).
+1. **Confirm local + CI quality first.** Run `pnpm check`. On GitHub, the latest **CI** and **Android** runs for the branch should be green (APK permissions/trackers + Speedrun).
 2. **Get an installable APK** (pick one):
    - **EAS preview (easiest):** from `apps/mobile`, `npx eas-cli build --platform android --profile preview` (or run the **EAS build** workflow with profile `preview`). Install from the Expo link or QR code.
    - **GitHub artifact:** download `rt-buddy.apk` from a successful Android workflow run and `adb install -r rt-buddy.apk`, or open the file on the phone.
@@ -118,7 +118,7 @@ Releases for F-Droid are built from source by F-Droid itself, so EAS is a conven
 
 ## First Google Play release (Expo / EAS)
 
-Do this only after a green Android Maestro run and a successful manual smoke test on your phone. Architecture still prefers GitHub Releases and F-Droid first; Play is the next distribution channel.
+Do this only after a green Android Speedrun run and a successful manual smoke test on your phone. Architecture still prefers GitHub Releases and F-Droid first; Play is the next distribution channel.
 
 1. **Play Console app.** Create the app (or open the existing one) with package name `ca.rtbuddy` (already set in `apps/mobile/app.json`). Complete the dashboard declarations: app access, ads (none), content rating, target audience, News app (no), Data safety (see below), and a privacy policy URL.
 2. **Privacy / Data safety.** RT Buddy stores evidence on-device, uses the camera and microphone only for capture you start, and on "Timestamp now" / confirmation checks sends SHA-256 fingerprints to public OpenTimestamps calendars over the network. There is no account, analytics, or crash reporting. Publish a short privacy policy that says that, then fill Data safety to match.

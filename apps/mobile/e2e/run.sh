@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs inside the emulator job: install the APK, run Maestro, collect logs.
+# Runs inside the emulator job: install the APK, run Speedrun, collect logs.
 # usage: run.sh <apk> <output dir>
 set -uo pipefail
 APK=${1:?apk}; OUT=${2:?out dir}
@@ -18,14 +18,21 @@ LOGCAT=$!
 bash "$ROOT/apps/mobile/e2e/make-cli-backup.sh" "$OUT/rtb-e2e-backup.zip" || exit 1
 adb push "$OUT/rtb-e2e-backup.zip" /sdcard/Download/rtb-e2e-backup.zip
 
+# Quiet preinstalled apps that fight the emulator for CPU on a fresh boot.
+# Speedrun also answers "isn't responding" dialogs if any still appear.
+if command -v speedrun >/dev/null 2>&1; then
+  speedrun fast-boot || true
+fi
+
 # Give the freshly booted system a moment to settle before driving the UI.
 sleep 20
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
 
-export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=180000
-maestro --version
-maestro test "$ROOT/apps/mobile/.maestro" ${MAESTRO_EXCLUDE_TAGS:+--exclude-tags "$MAESTRO_EXCLUDE_TAGS"} \
-  --format junit --output "$OUT/maestro-junit.xml" --debug-output "$OUT/maestro-debug"
+# Same Maestro YAML flows; Speedrun is a drop-in runner (exclude-tags included).
+EXCLUDE_TAGS="${E2E_EXCLUDE_TAGS:-${MAESTRO_EXCLUDE_TAGS:-}}"
+speedrun --version
+speedrun test "$ROOT/apps/mobile/.maestro" ${EXCLUDE_TAGS:+--exclude-tags "$EXCLUDE_TAGS"} \
+  --format junit --output "$OUT/speedrun-junit.xml" --debug-output "$OUT/speedrun-debug" --flatten-debug-output
 STATUS=$?
 
 if [ $STATUS -ne 0 ]; then
