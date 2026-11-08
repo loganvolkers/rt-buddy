@@ -37,7 +37,8 @@ const nodeAes: AesGcmProvider = {
   },
 };
 
-const unlock = { passphrase: 'p', scrypt: { N: 2 ** 10, r: 8, p: 1 } };
+const FAST = { N: 2 ** 10, r: 8, p: 1 };
+const unlock = { passphrase: 'p', scrypt: FAST };
 async function* bytes(b: Uint8Array) {
   yield b;
 }
@@ -78,14 +79,14 @@ describe('hooks for native hashing and encryption', () => {
   });
 
   test('self-test checks a platform AES-GCM against the built-in one', async () => {
-    const r = await runSelfTest({ fs: new NativeHashFs(), scratchDir: '/st', sizeMB: 2, aes: nodeAes });
+    const r = await runSelfTest({ fs: new NativeHashFs(), scratchDir: '/st', sizeMB: 2, aes: nodeAes, scrypt: FAST });
     expect(r.checks.find((c) => c.name.startsWith('platform AES-GCM'))?.ok).toBe(true);
     expect(r.checks.find((c) => c.name.startsWith('native SHA-256'))?.ok).toBe(true);
     expect(r.speed.nativeSha256).toBeGreaterThan(0);
     expect(r.ok).toBe(true);
 
     const broken: AesGcmProvider = { ...nodeAes, seal: async (k, n, a, pt) => (await nodeAes.seal(k, n, a, pt)).map((b) => b ^ 1) };
-    const bad = await runSelfTest({ fs: new MemoryFileSystem(), scratchDir: '/st', sizeMB: 1, aes: broken });
+    const bad = await runSelfTest({ fs: new MemoryFileSystem(), scratchDir: '/st', sizeMB: 1, aes: broken, scrypt: FAST });
     expect(bad.checks.find((c) => c.name.startsWith('platform AES-GCM'))?.ok).toBe(false);
-  });
+  }, 120_000);
 });

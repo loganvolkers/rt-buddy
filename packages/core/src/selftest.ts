@@ -22,7 +22,7 @@ import { importCaseBackup, writeCaseBackup } from './backup';
 import { defaultRules } from './rules';
 import { type AesGcmProvider, EncryptedFileSystem, decryptStream, encryptStream, nobleAesGcm } from './vault';
 import { renderPdf } from './docs';
-import { openSecrets, sealSecrets } from './secrets';
+import { type ScryptParams, openSecrets, sealSecrets } from './secrets';
 
 /**
  * A self-test of everything core needs from the JavaScript engine and the
@@ -53,6 +53,8 @@ export interface SelfTestOptions {
   scratchDir: string;
   /** Size of the large-file test. Default 64 MB. */
   sizeMB?: number;
+  /** scrypt settings for the passphrase check. Defaults to the real backup settings; tests pass lighter ones. */
+  scrypt?: ScryptParams;
   /** Platform AES-GCM to test (phones pass the native one). Checked against the built-in one. */
   aes?: AesGcmProvider;
   now?: () => number;
@@ -184,7 +186,7 @@ export async function runSelfTest(opts: SelfTestOptions): Promise<SelfTestResult
   });
 
   await check('passphrase key derivation (scrypt, backup settings)', async () => {
-    const env = await sealSecrets({ ok: true }, { passphrase: 'self-test' });
+    const env = await sealSecrets({ ok: true }, { passphrase: 'self-test', ...(opts.scrypt ? { scrypt: opts.scrypt } : {}) });
     const back = await openSecrets<{ ok: boolean }>(env, { passphrase: 'self-test' });
     if (!back.ok) throw new Error('round trip failed');
   });
