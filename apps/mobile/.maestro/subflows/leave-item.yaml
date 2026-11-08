@@ -1,7 +1,7 @@
 # Leave the Item screen after editing. Android Back dismisses the soft keyboard
-# when it is still up, so one Back is not enough — keep going while the Item
-# title ("Evidence #N") is still on screen. Case timeline cards use a different
-# string ("#N · title"), so this does not overshoot onto Cases.
+# when it is still up, so one Back is not enough. The Item title often sits above
+# the fold after editing lower fields, so use the sticky Save footer (always on
+# screen on Item, absent on Case) as the "still here" signal.
 appId: ca.rtbuddy
 ---
 - runFlow: blur-fields.yaml
@@ -10,6 +10,7 @@ appId: ca.rtbuddy
 - back
 - runFlow:
     when:
-      visible: "Evidence #[0-9]+"
+      visible:
+        id: button-save
     commands:
       - back
