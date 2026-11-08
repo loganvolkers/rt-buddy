@@ -5,6 +5,7 @@ name: restore-cli-backup
 ---
 - launchApp:
     clearState: true
+- runFlow: subflows/dismiss-system-dialogs.yaml
 - scrollUntilVisible:
     element:
       id: button-restore-a-case-from-a-backup

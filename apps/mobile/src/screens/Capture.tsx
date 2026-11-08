@@ -143,8 +143,8 @@ export function AudioScreen({ route, navigation }: NativeStackScreenProps<RootSt
           {recording ? <View style={{ width: 40, height: 40, borderRadius: 6, backgroundColor: c.accentFg }} /> : <Glyph size={48}>🎙️</Glyph>}
         </Pressable>
         <Text style={{ fontSize: 17, fontWeight: '700', color: c.fg }}>{recording ? 'Stop and save' : 'Start recording'}</Text>
-        <Text accessibilityLiveRegion="polite" style={{ fontSize: 40, fontWeight: '800', fontVariant: ['tabular-nums'], color: recording ? c.danger : c.muted }}>
-          {recording ? `● ${formatTimecode(state.durationMillis / 1000)}` : '00:00'}
+        <Text accessibilityLiveRegion="polite" style={{ fontSize: 30, fontWeight: '800', fontVariant: ['tabular-nums'], color: recording ? c.danger : c.muted }}>
+          {recording ? `Recording… ${formatTimecode(state.durationMillis / 1000)}` : 'Ready to record'}
         </Text>
       </View>
       <Body muted>After saving, add the times of the important moments.</Body>

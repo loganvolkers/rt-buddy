@@ -1,0 +1,42 @@
+name: EAS build
+
+# Builds an installable APK on Expo's servers (free tier) and prints a link
+# to install it on a phone. Run by hand from the Actions tab. Needs the
+# EXPO_TOKEN repository secret (expo.dev > Account settings > Access tokens).
+# The GitHub-built APK from the Android workflow works too; this one is
+# convenient for installing on your own phone with a link or QR code.
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Build profile from apps/mobile/eas.json
+        type: choice
+        options: [preview, development, production]
+        default: preview
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check the Expo token is set
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then echo "::error::Add the EXPO_TOKEN repository secret first (see docs/testing.md)."; exit 1; fi
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Start the build on EAS
+        working-directory: apps/mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: npx -y eas-cli@25.3.0 build --platform android --profile "${{ inputs.profile }}" --non-interactive --no-wait --json | tee build.json

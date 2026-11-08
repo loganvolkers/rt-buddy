@@ -35,6 +35,8 @@ function randomId(prefix: string): string {
 export function safeFileName(name: string): string {
   const cleaned = name
     .normalize('NFKC')
+    // Control characters are not allowed in file names on Windows.
+    // eslint-disable-next-line no-control-regex
     .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')
     .replace(/^\.+/, '_')
     .trim();

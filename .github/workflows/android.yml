@@ -57,13 +57,25 @@ jobs:
           mkdir -p out
           cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk out/rt-buddy.apk
           ls -l out
-      - name: Permissions and tracker check
-        run: bash apps/mobile/e2e/check-apk.sh out/rt-buddy.apk
       - uses: actions/upload-artifact@v4
         with:
           name: apk
           path: out/rt-buddy.apk
           retention-days: 14
+
+  apk-checks:
+    name: APK permissions and trackers
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: out
+      - name: Permissions and tracker check
+        run: bash apps/mobile/e2e/check-apk.sh out/rt-buddy.apk
 
   emulator:
     needs: build
@@ -105,14 +117,17 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-${{ env.API_LEVEL }}-google_apis-x86_64-v1
+          key: avd-${{ env.API_LEVEL }}-default-x86_64-pixel6-v2
       - name: Create emulator snapshot
         if: steps.avd-cache.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ env.API_LEVEL }}
-          target: google_apis
+          target: default
           arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          cores: 4
           force-avd-creation: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene
           disable-animations: false
@@ -121,8 +136,11 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ env.API_LEVEL }}
-          target: google_apis
+          target: default
           arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          cores: 4
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene
           disable-animations: true

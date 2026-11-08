@@ -5,6 +5,7 @@ name: audio
     clearState: true
     permissions:
       all: allow
+- runFlow: subflows/dismiss-system-dialogs.yaml
 - runFlow:
     file: subflows/new-case.yaml
     env:

@@ -1,0 +1,122 @@
+name: Nightly
+
+# Slow or network-dependent checks that should not block every push.
+
+on:
+  schedule:
+    - cron: '43 10 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-timestamps:
+    name: Live OpenTimestamps and Bitcoin
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @rt-buddy/cli build
+      - name: Restore last night's case
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/rtb-nightly-case*
+          key: nightly-ots-case-${{ github.run_id }}
+          restore-keys: nightly-ots-case-
+      - name: Upgrade, check against Bitcoin, stamp a new item
+        run: bash scripts/nightly-live-ots.sh
+      - name: Keep the case for tomorrow
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/rtb-nightly-case*
+          key: nightly-ots-case-${{ github.run_id }}
+
+  links:
+    name: Official RTB and TRAC links
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/check-links.mjs
+
+  os-matrix:
+    name: Tests on ${{ matrix.os }} / Node ${{ matrix.node }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [22, 24]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @rt-buddy/core test
+      - run: pnpm --filter @rt-buddy/cli test
+
+  mutation:
+    name: Mutation testing (core)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Stryker
+        working-directory: packages/core
+        run: pnpm test:mutation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutation-report
+          path: packages/core/reports/mutation
+          retention-days: 30
+
+  supply-chain:
+    name: Vulnerabilities and licences
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - run: pnpm install --frozen-lockfile
+      - name: Licences of everything we ship
+        run: node scripts/check-licenses.mjs
+      - name: Known vulnerabilities (OSV-Scanner)
+        run: |
+          go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.0
+          set +e
+          ~/go/bin/osv-scanner scan --lockfile pnpm-lock.yaml --format markdown --output-file osv.md
+          code=$?
+          set -e
+          cat osv.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          # 0 = clean, 1 = vulnerabilities found (reported, not failing yet), anything else = the scan itself failed.
+          if [ $code -eq 1 ]; then echo "::warning::OSV-Scanner found known vulnerabilities; see the job summary.";
+          elif [ $code -ne 0 ]; then echo "::error::OSV-Scanner did not complete (exit $code)"; exit $code; fi

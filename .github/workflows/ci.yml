@@ -4,18 +4,20 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-v2-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
     name: Typecheck and unit tests
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -27,7 +29,11 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: pnpm install --frozen-lockfile
       - run: pnpm -r typecheck
+      - run: pnpm lint
       - run: pnpm -r test
+      - name: Expo project health (expo-doctor)
+        working-directory: apps/mobile
+        run: npx -y expo-doctor@1.21.5
       - name: Android JS bundle builds
         working-directory: apps/mobile
         run: npx expo export --platform android --output-dir dist
@@ -35,6 +41,7 @@ jobs:
   cli-black-box:
     name: CLI black-box tests (bats)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -60,3 +67,32 @@ jobs:
         env:
           RTB_SLOW_TESTS: '1'
         run: ../../node_modules/.bin/bats --print-output-on-failure test/bats
+
+  storybook:
+    name: Storybook (render, accessibility, screenshots)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Same image the baselines were made in, so screenshots match pixel for pixel.
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build Storybook
+        working-directory: apps/mobile
+        run: pnpm storybook:build
+      - name: Check every story (light and dark)
+        working-directory: apps/mobile
+        env:
+          CI: '1'
+        run: pnpm test:stories
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: storybook-diffs
+          path: apps/mobile/test-results
+          retention-days: 14

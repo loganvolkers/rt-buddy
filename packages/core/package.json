@@ -12,7 +12,7 @@
     "./rules/*": "./rules/*"
   },
   "scripts": {
-    "test": "vitest run",
+    "test": "vitest run --coverage",
     "typecheck": "tsc -p tsconfig.json",
     "test:coverage": "vitest run --coverage",
     "test:mutation": "stryker run"

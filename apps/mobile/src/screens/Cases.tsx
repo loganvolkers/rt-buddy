@@ -68,6 +68,7 @@ export function CasesScreen({ navigation }: NativeStackScreenProps<RootStack, 'C
         <Text style={{ flex: 1, fontSize: 15, lineHeight: 20, color: c.ok, fontWeight: '600' }}>Everything stays on this phone.</Text>
       </View>
 
+      <Heading>Your cases</Heading>
       {cases === null ? <Busy label="Loading cases…" /> : null}
 
       {cases?.length === 0 ? (
@@ -81,7 +82,6 @@ export function CasesScreen({ navigation }: NativeStackScreenProps<RootStack, 'C
 
       {cases && cases.length > 0 ? (
         <>
-          <Heading>Your cases</Heading>
           {cases.map(({ id, manifest }) => {
             const total = manifest.items.length;
             const ready = manifest.items.filter(itemReady).length;

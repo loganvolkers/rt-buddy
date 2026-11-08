@@ -58,6 +58,41 @@ async function rtb(args: string[], opts: { expectFail?: boolean } = {}) {
 
 const sha = (p: string) => createHash('sha256').update(readFileSync(p)).digest('hex');
 
+// Runs everywhere (no ffmpeg, no shell tools), so the OS matrix exercises
+// Windows and macOS paths too.
+describe('rtb portable flow', () => {
+  test('case, add, stamp, upgrade, verify, export, backup, import', async () => {
+    const dir = join(work, 'portable');
+    const docs = join(work, 'portable-docs');
+    execFileSync(process.execPath, ['-e', `require('fs').mkdirSync(${JSON.stringify(docs)},{recursive:true})`]);
+    writeFileSync(join(docs, 'Lease agreement.txt'), 'Heat is included in rent.\n');
+    writeFileSync(join(docs, 'Repair request.txt'), 'Please fix the heater.\n');
+    await rtb(['case', 'new', 'Portable check', '--dir', dir, '--file-number', '910007777']);
+    const C = ['-C', dir];
+    expect(await rtb([...C, 'add', docs, '--description', 'Text document', '--significance', 'Shows the agreement'])).toContain('Added 2 item(s)');
+    expect(await rtb([...C, 'stamp'])).toContain('Stamped 2');
+    net.mine();
+    expect(await rtb([...C, 'upgrade'])).toContain('Confirmed 2');
+    expect((await rtb([...C, 'verify'])).match(/^OK /gm)).toHaveLength(2);
+    const out = join(work, 'portable-package');
+    await rtb([...C, 'export', '--out', out, '--zip']);
+    const files = readdirSync(out);
+    expect(files.some((f) => /^01-Lease-agreement-\d{4}-\d{2}-\d{2}\.txt$/.test(f))).toBe(true);
+    for (const line of readFileSync(join(out, 'SHA256SUMS'), 'utf8').trim().split('\n')) {
+      const [hash, name] = line.split('  ');
+      expect(sha(join(out, name!))).toBe(hash);
+    }
+    expect(existsSync(`${out}.zip`)).toBe(true);
+    process.env.RTB_BACKUP_PASSPHRASE = 'portable backup';
+    try {
+      await rtb([...C, 'case', 'backup', join(work, 'portable.zip')]);
+      expect(await rtb(['case', 'import', join(work, 'portable.zip'), '--dir', join(work, 'portable-restored')])).toContain('all files check out');
+    } finally {
+      delete process.env.RTB_BACKUP_PASSPHRASE;
+    }
+  });
+});
+
 describe.skipIf(!hasFfmpeg)('rtb end to end on a folder of photos', () => {
   test('case new → add → describe → stamp → upgrade → verify → fit → export', async () => {
     // A "folder of my photos": real JPEGs with EXIF dates, plus a video.

@@ -33,6 +33,7 @@ describe('RT Buddy app', () => {
     await renderApp(vault);
     expect(await screen.findByText(/No cases yet/)).toBeOnTheScreen();
     expect(screen.getByText(/Everything stays on this phone/)).toBeOnTheScreen();
+    expect(screen.getByText('Your cases')).toBeOnTheScreen(); // the Maestro self-test waits for it
   });
 
   test('create a case, add a note, stamp, confirm, verify — all encrypted at rest', async () => {

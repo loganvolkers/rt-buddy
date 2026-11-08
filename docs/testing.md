@@ -61,10 +61,21 @@ That builds Storybook and writes `apps/mobile/storybook-snaps/index.html`, a con
 
 When adding a screen or a new state, add a story for it in `src/screens/screens.stories.tsx`. Seeds live in `src/testing/memory-vault.ts`. The demo photos (real JPEGs with the small EXIF preview a phone camera embeds) are made by `python3 apps/mobile/src/testing/fixtures/make-photos.py`.
 
+## Screenshot baselines
+
+The Storybook check compares every story, in light and dark mode, with images in `apps/mobile/storybook-tests/__screenshots__`. After an intended UI change, refresh them in one of two ways:
+
+- **In CI (no Docker needed):** add the label `update-screenshots` to the pull request. A workflow regenerates the images in the Playwright container, commits them to the branch and re-runs CI. Review the changed images in the PR diff.
+- **Locally with Docker:** `bash apps/mobile/storybook-tests/update-baselines.sh` (after `pnpm --filter @rt-buddy/mobile storybook:build`).
+
+Never regenerate them outside the container: fonts render slightly differently and the check would fail in CI.
+
 ## CI workflows
 
 - **CI** (every push and PR): typecheck, all unit and end-to-end tests, the Android JS bundle, and the bats suite with all outside verifiers.
 - **Android** (changes to the app, core or CLI; nightly): release APK, permission and tracker checks, then Maestro on a KVM-accelerated emulator. On failure the log shows the screen's elements; results, logcat and screenshots are uploaded as artifacts.
+- **Storybook** (part of CI): every story renders without errors, passes axe in light and dark mode, and matches its screenshot.
+- **Update screenshots** (label `update-screenshots` or manual): regenerates the baselines.
 - **Firebase Test Lab** (after each successful Android run on `main`): the same APK on real phones. Skipped until set up.
 
 ## Setting up Firebase Test Lab
@@ -79,3 +90,15 @@ When adding a screen or a new state, add a story for it in `src/screens/screens.
    - optional variable `FTL_DEVICES`: space-separated device specs such as `model=oriole,version=33 model=a10,version=29`. The job log lists the available physical devices.
 
 Test Lab bills physical-device time per minute beyond the free daily quota. With two devices and an 8-minute limit per run, a run costs well under a dollar.
+
+## Building on Expo (EAS)
+
+The app is linked to the Expo project `29808f3a-229f-4614-99ba-9d48964a883e` (`extra.eas.projectId` in `apps/mobile/app.json`), with build profiles in `apps/mobile/eas.json`:
+
+- `preview`: an installable APK for your own phone;
+- `development`: a dev-client APK for working with Metro;
+- `production`: a signed app bundle for Google Play (later).
+
+To build from GitHub, create an access token at expo.dev (Account settings → Access tokens), add it as the repository secret `EXPO_TOKEN`, then run the **EAS build** workflow from the Actions tab. Locally: `cd apps/mobile && npx eas-cli build --platform android --profile preview`.
+
+Releases for F-Droid are built from source by F-Droid itself, so EAS is a convenience, not a dependency.

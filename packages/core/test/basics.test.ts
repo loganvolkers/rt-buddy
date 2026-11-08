@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { bytesToUtf8, fromBase64, toBase64, utf8ToBytes } from '../src/bytes';
 import { hashingTee, sha256Hex, sha256Stream } from '../src/hash';
 import { guessKind, isVideo, mediaTypeFor } from '../src/model';
-import { dedupeNames, evidenceFileName, localDate, slugifyTitle } from '../src/naming';
+import { caseFolderName, dedupeNames, evidenceFileName, localDate, slugifyTitle } from '../src/naming';
 import { defaultRules, parseRules } from '../src/rules';
 import { checkSize, formatBytes } from '../src/size';
 
@@ -100,6 +100,14 @@ describe('file naming', () => {
     );
     expect(name.length).toBeLessThanOrEqual(40);
     expect(name).toMatch(/^A-very-long[\w-]*-2024-05-01-part2of3\.mp4$/);
+  });
+
+  test('separators are trimmed and collapsed; bad dates are refused', () => {
+    expect(slugifyTitle('--Water  --  leak!!--')).toBe('Water-leak');
+    expect(slugifyTitle('a / b')).toBe('A-b');
+    expect(() => localDate('not a date', 'UTC')).toThrow(/Invalid date/);
+    expect(caseFolderName('Heat Not Working')).toBe('heat-not-working');
+    expect(caseFolderName('x'.repeat(100))).toHaveLength(60);
   });
 
   test('dedupes clashing names', () => {
