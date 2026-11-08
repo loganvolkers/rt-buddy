@@ -13,3 +13,5 @@ apps/mobile/dist/
 rtb-export-*/
 apps/mobile/storybook-static/
 test-results/
+.stryker-tmp/
+reports/

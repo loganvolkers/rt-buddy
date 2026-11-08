@@ -71,12 +71,14 @@ interface TreeSpec {
   atts: Attestation[];
   kids: { op: OpSpec; tree: TreeSpec }[];
 }
-const treeArb: fc.Arbitrary<TreeSpec> = fc.letrec<{ tree: TreeSpec }>((tie) => ({
-  tree: fc.record({
+/** Trees at most `depth` levels deep (at most 2^depth nodes), so a run can never blow up. */
+function treeArbAt(depth: number): fc.Arbitrary<TreeSpec> {
+  return fc.record({
     atts: fc.array(attestationArb, { maxLength: 2 }),
-    kids: fc.array(fc.record({ op: opArb, tree: tie('tree') }), { maxLength: 2, depthIdentifier: 'tree' }),
-  }),
-})).tree;
+    kids: depth <= 0 ? fc.constant([]) : fc.array(fc.record({ op: opArb, tree: treeArbAt(depth - 1) }), { maxLength: 2 }),
+  });
+}
+const treeArb = treeArbAt(5);
 
 function build(node: Timestamp, spec: TreeSpec): boolean {
   let nonEmpty = false;

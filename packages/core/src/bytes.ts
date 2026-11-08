@@ -25,9 +25,16 @@ export function bytesToUtf8(bytes: Uint8Array): string {
     let cp = 0xfffd;
     let need = 0;
     if (b < 0x80) cp = b;
-    else if (b >= 0xc2 && b < 0xe0) (cp = b & 0x1f), (need = 1);
-    else if (b >= 0xe0 && b < 0xf0) (cp = b & 0x0f), (need = 2);
-    else if (b >= 0xf0 && b < 0xf5) (cp = b & 0x07), (need = 3);
+    else if (b >= 0xc2 && b < 0xe0) {
+      cp = b & 0x1f;
+      need = 1;
+    } else if (b >= 0xe0 && b < 0xf0) {
+      cp = b & 0x0f;
+      need = 2;
+    } else if (b >= 0xf0 && b < 0xf5) {
+      cp = b & 0x07;
+      need = 3;
+    }
     let j = 1;
     for (; j <= need; j++) {
       const n = bytes[i + j];

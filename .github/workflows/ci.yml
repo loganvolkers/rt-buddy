@@ -28,7 +28,11 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: pnpm install --frozen-lockfile
       - run: pnpm -r typecheck
+      - run: pnpm lint
       - run: pnpm -r test
+      - name: Expo project health (expo-doctor)
+        working-directory: apps/mobile
+        run: npx -y expo-doctor@1.21.5
       - name: Android JS bundle builds
         working-directory: apps/mobile
         run: npx expo export --platform android --output-dir dist

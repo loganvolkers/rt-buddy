@@ -1,0 +1,34 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":dependencyDashboard"],
+  "minimumReleaseAge": "14 days",
+  "internalChecksFilter": "strict",
+  "schedule": ["before 6am on monday"],
+  "timezone": "America/Vancouver",
+  "prConcurrentLimit": 5,
+  "rangeStrategy": "pin",
+  "packageRules": [
+    {
+      "description": "Expo SDK packages move together; upgrade them with `npx expo install --fix`, not one by one.",
+      "matchPackageNames": ["expo", "expo-*", "react-native", "react", "react-dom", "@types/react", "jest-expo", "react-native-*", "@react-native/*"],
+      "groupName": "Expo SDK",
+      "enabled": false
+    },
+    {
+      "description": "Keep Storybook packages in lockstep.",
+      "matchPackageNames": ["storybook", "@storybook/*"],
+      "groupName": "Storybook"
+    },
+    {
+      "description": "Playwright must match the Docker image used for screenshots; bump both together.",
+      "matchPackageNames": ["playwright", "@playwright/test"],
+      "groupName": "Playwright"
+    },
+    {
+      "description": "Security-sensitive crypto and attestation libraries: never automerge.",
+      "matchPackageNames": ["@noble/*", "ethers", "@ethereum-attestation-service/eas-sdk"],
+      "automerge": false,
+      "labels": ["crypto-dependency"]
+    }
+  ]
+}
