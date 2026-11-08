@@ -91,7 +91,7 @@ name: capture-and-export
 - scrollUntilVisible:
     element: ".*Not timestamped yet.*"
 
-# Export goes to the share sheet
+# Export goes to the system share sheet
 - scrollUntilVisible:
     element:
       id: button-check-and-export-evidence-package
@@ -99,10 +99,25 @@ name: capture-and-export
     id: button-check-and-export-evidence-package
 - assertVisible: "Evidence package"
 - scrollUntilVisible:
-    element: "Export (a draft )?package"
-- tapOn: "Export (a draft )?package"
+    element:
+      id: "button-export(-a-draft)?-package"
+- tapOn:
+    id: "button-export(-a-draft)?-package"
+# Android P+ ignores EXTRA_TITLE ("Save or send…"). On this emulator the chooser
+# often has only Bluetooth and jumps straight to the device picker.
 - extendedWaitUntil:
-    visible: ".*(Save or send the evidence package|Share|Nearby).*"
+    visible: ".*(Bluetooth|Share|Nearby|Save or send|Choose|Copy|Files|Drive).*"
     timeout: 60000
 - takeScreenshot: share-sheet
 - back
+# Leave the Bluetooth device picker if the chooser auto-opened it.
+- runFlow:
+    when:
+      visible: ".*(Bluetooth|Choose a device|Available devices).*"
+    commands:
+      - back
+# shareAsync resolves after the sheet is dismissed; the success notice is near the top.
+- scrollUntilVisible:
+    element: "Package .* is ready.*"
+    direction: UP
+    timeout: 30000
