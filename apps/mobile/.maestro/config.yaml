@@ -4,9 +4,11 @@ flows:
   - "*.yaml"
 executionOrder:
   continueOnFailure: true
+  # capture-and-export first: fastest signal while iterating on UI flows.
   flowsOrder:
-    - selftest
     - capture-and-export
     - audio
     - restore-cli-backup
     - stamp-live
+    - selftest
+

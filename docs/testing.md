@@ -87,6 +87,8 @@ cd apps/cli && ../../node_modules/.bin/bats test/bats
 
 A green `pnpm check` plus a green **Android** workflow (Maestro on the emulator) is the bar for "ready for manual device testing." Firebase Test Lab is optional until its secrets are configured.
 
+Pull-request Android runs skip the `slow`-tagged on-device self-test (scrypt). That flow still runs on `main`, schedule, and manual workflow_dispatch. To run one flow locally while iterating: `maestro test apps/mobile/.maestro/capture-and-export.yaml`.
+
 ## Manual testing on your Android phone
 
 1. **Confirm local + CI quality first.** Run `pnpm check`. On GitHub, the latest **CI** and **Android** runs for the branch should be green (APK permissions/trackers + Maestro).

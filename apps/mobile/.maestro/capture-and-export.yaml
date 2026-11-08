@@ -100,10 +100,14 @@ name: capture-and-export
 - scrollUntilVisible:
     element: "Export (a draft )?package"
 - tapOn: "Export (a draft )?package"
-# Android 14's chooser may skip "Share"/"Nearby" and jump toward Bluetooth;
-# the zip name is the stable signal that export handed a package to the system.
+# API 34 often routes the chooser straight into Bluetooth; dialogTitle is ignored.
+# Confirm a system share UI, dismiss it, then check the in-app success copy.
 - extendedWaitUntil:
-    visible: ".*RTB-Evidence-.*\\.zip.*"
+    visible: ".*(Bluetooth|Share|Nearby|Copy|Scanning|Available devices|Choose).*"
     timeout: 90000
 - takeScreenshot: share-sheet
 - back
+- extendedWaitUntil:
+    visible: "Package RTB-Evidence-.* is ready.*"
+    timeout: 30000
+
