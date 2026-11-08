@@ -1,4 +1,4 @@
-appId: org.rtbuddy.app
+appId: ca.rtbuddy
 name: selftest
 ---
 - launchApp:
@@ -19,8 +19,9 @@ name: selftest
     id: button-diagnostics
 - tapOn:
     id: button-run-self-test
-- extendedWaitUntil:
-    visible: "Self-test (passed|failed)"
+# Results appear as a growing list; keep scrolling until the verdict shows.
+- scrollUntilVisible:
+    element: "Self-test (passed|failed)"
     timeout: 600000
 - takeScreenshot: selftest-result
 - assertVisible: "Self-test passed"

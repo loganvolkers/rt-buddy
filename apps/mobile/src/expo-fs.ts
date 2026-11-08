@@ -17,6 +17,11 @@ export async function* readUri(uri: string): AsyncGenerator<Uint8Array> {
   }
 }
 
+/** Native SHA-256 of any file:// URI. */
+export async function sha256Uri(uri: string): Promise<string> {
+  return (await new File(uri).digest('SHA-256')).toLowerCase();
+}
+
 /** First bytes of a file, for EXIF dates. */
 export async function readHead(uri: string, length = 256 * 1024): Promise<Uint8Array> {
   const handle = new File(uri).open(FileMode.ReadOnly);
@@ -85,7 +90,7 @@ export class ExpoFileSystem implements FileSystemPort {
     }
     const dest = this.file(path);
     if (dest.exists) dest.delete();
-    tmp.move(dest);
+    await tmp.move(dest);
   }
 
   async exists(path: string) {
@@ -118,7 +123,12 @@ export class ExpoFileSystem implements FileSystemPort {
     this.ensureParent(to);
     const dest = this.file(to);
     if (dest.exists) dest.delete();
-    this.file(from).move(dest);
+    await this.file(from).move(dest);
+  }
+
+  /** Native streaming SHA-256 (fast; JavaScript hashing is slow under Hermes). */
+  async sha256(path: string) {
+    return (await this.file(path).digest('SHA-256')).toLowerCase();
   }
 
   async remove(path: string) {

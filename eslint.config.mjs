@@ -20,6 +20,14 @@ export default tseslint.config(
     },
   },
   {
+    // Type-aware: an un-awaited Promise (e.g. expo-file-system's async move)
+    // caused a real data-loss bug on Android, so this is an error.
+    files: ['packages/core/src/**/*.ts', 'apps/cli/src/**/*.ts', 'apps/mobile/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.stories.tsx'],
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
+    rules: { '@typescript-eslint/no-floating-promises': 'error' },
+  },
+  {
     files: ['apps/mobile/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
     rules: {

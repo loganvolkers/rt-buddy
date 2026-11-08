@@ -5,12 +5,11 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "platforms": [
       "android"
     ],
     "android": {
-      "package": "org.rtbuddy.app",
+      "package": "ca.rtbuddy",
       "allowBackup": false,
       "permissions": [
         "android.permission.CAMERA",

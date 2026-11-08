@@ -1,5 +1,5 @@
 # Uses the real OpenTimestamps calendars from the phone (only hashes are sent).
-appId: org.rtbuddy.app
+appId: ca.rtbuddy
 name: stamp-live
 tags:
   - network
@@ -31,4 +31,5 @@ tags:
 - extendedWaitUntil:
     visible: "Timestamped 1 item.*"
     timeout: 90000
-- assertVisible: "Timestamp pending"
+- scrollUntilVisible:
+    element: ".*Timestamp pending.*"

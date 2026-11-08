@@ -4,6 +4,7 @@ import {
   type CaseManifest,
   type CaseSecrets,
   addEvidence,
+  removeEvidence,
   joinPath,
   loadCase,
   randomBytes,
@@ -104,6 +105,9 @@ export async function importFile(
   if (!capturedAt && /\.jpe?g$/i.test(file.name)) capturedAt = readExifCaptureDate(await vault.readExternalHead(file.uri), manifest.timeZone) ?? undefined;
   if (!capturedAt && file.lastModified) capturedAt = new Date(file.lastModified);
   const { capturedNow: _ignored, ...rest } = details;
+  // Hash natively before and after reading the file: if both agree, the bytes
+  // streamed into the vault are exactly the ones hashed.
+  const before = vault.hashExternal ? await vault.hashExternal(file.uri) : undefined;
   const item = await addEvidence(
     vault.fs,
     caseRoot(id),
@@ -113,9 +117,17 @@ export async function importFile(
       originalName: file.name,
       ...(file.mimeType ? { mediaType: file.mimeType } : {}),
       ...(capturedAt ? { capturedAt } : {}),
+      ...(before ? { sha256: before } : {}),
     },
     await caseSecrets(vault, id),
   );
+  if (vault.hashExternal && before) {
+    const after = await vault.hashExternal(file.uri);
+    if (after !== before) {
+      await removeEvidence(vault.fs, caseRoot(id), item.id);
+      throw new Error('The file changed while it was being saved. Please try again.');
+    }
+  }
   vault.discardExternal(file.uri);
   return item;
 }

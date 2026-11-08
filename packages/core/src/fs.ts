@@ -1,4 +1,5 @@
 import { bytesToUtf8, concatBytes, utf8ToBytes } from './bytes';
+import { sha256Stream } from './hash';
 
 /**
  * Everything core needs from a file system. The CLI implements it with
@@ -20,6 +21,12 @@ export interface FileSystemPort {
   mkdirp(dir: string): Promise<void>;
   rename(from: string, to: string): Promise<void>;
   remove(path: string): Promise<void>;
+  /**
+   * Optional native SHA-256 of a stored file (lowercase hex). Phones provide
+   * it because hashing in JavaScript is slow there. Must hash the bytes a
+   * reader of this port would see, so encrypted stores do not provide it.
+   */
+  sha256?(path: string): Promise<string>;
 }
 
 export function joinPath(...parts: string[]): string {
@@ -57,6 +64,12 @@ export async function writeJsonAtomic(fs: FileSystemPort, path: string, value: u
   const tmp = `${path}.tmp`;
   await writeText(fs, tmp, `${JSON.stringify(value, null, 2)}\n`);
   await fs.rename(tmp, path);
+}
+
+/** SHA-256 of a stored file: the port's native hash if it has one, else a streaming hash. */
+export async function hashStoredFile(fs: FileSystemPort, path: string): Promise<string> {
+  if (fs.sha256) return (await fs.sha256(path)).toLowerCase();
+  return (await sha256Stream(fs.readStream(path))).hex;
 }
 
 export async function copyFile(from: FileSystemPort, fromPath: string, to: FileSystemPort, toPath: string): Promise<void> {

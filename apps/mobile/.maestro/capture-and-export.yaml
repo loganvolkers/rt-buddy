@@ -1,4 +1,4 @@
-appId: org.rtbuddy.app
+appId: ca.rtbuddy
 name: capture-and-export
 ---
 - launchApp:
@@ -24,6 +24,9 @@ name: capture-and-export
     id: field-why-it-matters
 - inputText: "Shows I reported the problem"
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: button-save-note
 - tapOn:
     id: button-save-note
 - extendedWaitUntil:
@@ -46,9 +49,17 @@ name: capture-and-export
     id: field-title
 - eraseText: 20
 - inputText: "Cold radiator"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: field-what-it-shows
 - tapOn:
     id: field-what-it-shows
 - inputText: "Radiator in the bedroom is cold to the touch."
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: field-why-it-matters
 - tapOn:
     id: field-why-it-matters
 - inputText: "Shows the heat is still not working"
@@ -58,14 +69,18 @@ name: capture-and-export
       id: button-save
 - tapOn:
     id: button-save
-- assertVisible: "Saved."
+- scrollUntilVisible:
+    element: "Saved."
+    direction: UP
 - back
 
 # Timeline shows both items, not yet timestamped
 - scrollUntilVisible:
+    element: ".*Call with landlord.*"
+- scrollUntilVisible:
     element: ".*Cold radiator.*"
-- assertVisible: ".*Call with landlord.*"
-- assertVisible: "Not timestamped yet"
+- scrollUntilVisible:
+    element: ".*Not timestamped yet.*"
 
 # Export goes to the share sheet
 - scrollUntilVisible:

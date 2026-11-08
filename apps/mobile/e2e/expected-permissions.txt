@@ -4,4 +4,4 @@ android.permission.INTERNET
 android.permission.MODIFY_AUDIO_SETTINGS
 android.permission.RECORD_AUDIO
 android.permission.WAKE_LOCK
-org.rtbuddy.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+ca.rtbuddy.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION

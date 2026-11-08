@@ -1,4 +1,4 @@
-appId: org.rtbuddy.app
+appId: ca.rtbuddy
 name: audio
 ---
 - launchApp:
@@ -23,13 +23,25 @@ name: audio
     visible: "Evidence #1"
     timeout: 30000
 - assertVisible: "Key moments"
+- scrollUntilVisible:
+    element:
+      id: field-time
 - tapOn:
     id: field-time
 - inputText: "00:02"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: field-what-happens-at-that-time
 - tapOn:
     id: field-what-happens-at-that-time
 - inputText: "Loud music starts"
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: button-add-time-code
 - tapOn:
     id: button-add-time-code
-- assertVisible: "00:02 — Loud music starts"
+- scrollUntilVisible:
+    element: "00:02 — Loud music starts"
+    direction: UP
