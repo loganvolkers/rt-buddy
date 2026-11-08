@@ -28,6 +28,11 @@ name: capture-and-export
     id: field-title
 - eraseText: 20
 - inputText: "Call with landlord"
+# Title keyboard covers lower fields; blur then scroll before Why it matters.
+- runFlow: subflows/blur-fields.yaml
+- scrollUntilVisible:
+    element:
+      id: field-why-it-matters
 - tapOn:
     id: field-why-it-matters
 - inputText: "Shows I reported the problem"
