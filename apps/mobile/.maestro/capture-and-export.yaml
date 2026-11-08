@@ -17,9 +17,18 @@ name: capture-and-export
 - tapOn:
     id: field-title
 - inputText: "Call with landlord"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: field-note
 - tapOn:
     id: field-note
 - inputText: "Landlord said the heat would be fixed next week."
+- hideKeyboard
+# New note UI (prompts + help) pushes this field under the keyboard.
+- scrollUntilVisible:
+    element:
+      id: field-why-it-matters
 - tapOn:
     id: field-why-it-matters
 - inputText: "Shows I reported the problem"
