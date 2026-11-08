@@ -7,8 +7,10 @@ import { Text, View } from 'react-native';
 import { type CaseManifest, type EvidenceItem, itemStampStatus, stampCase, upgradeCase } from '@rt-buddy/core';
 import type { RootStack } from '../App';
 import { type NextStep, friendlyDay, friendlyTime, kindOf, missingDetails, nextStep, plural, stampCounts } from '../format';
+import { useEvidenceImage } from '../images';
 import { importFile, useCase } from '../state';
-import { ActionTile, Body, Busy, Button, Card, Chip, Glyph, Grid, Heading, Meter, Notice, Row, Screen, StampBadge, Title, useColors } from '../ui';
+import type { Vault } from '../vault';
+import { ActionTile, Body, Busy, Button, Card, Chip, Glyph, Grid, Thumb, Heading, Meter, Notice, Row, Screen, StampBadge, Title, useColors } from '../ui';
 
 function stamp(d: Date) {
   return d.toISOString().replace(/[-:]/g, '').slice(0, 15);
@@ -91,16 +93,15 @@ function ProofSummary({ manifest, step, actions }: { manifest: CaseManifest; ste
   );
 }
 
-function TimelineCard({ item, timeZone, onPress }: { item: EvidenceItem; timeZone: string; onPress: () => void }) {
+function TimelineCard({ item, timeZone, onPress, vault, root }: { item: EvidenceItem; timeZone: string; onPress: () => void; vault: Vault; root: string }) {
   const c = useColors();
   const k = kindOf(item.kind);
+  const thumb = useEvidenceImage(vault, root, item, 'thumb');
   const missing = missingDetails(item);
   return (
     <Card label={`Evidence ${item.seq}, ${item.title}`} onPress={onPress}>
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-        <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-          <Glyph size={24}>{k.glyph}</Glyph>
-        </View>
+        <Thumb uri={thumb} glyph={k.glyph} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 17, lineHeight: 22, fontWeight: '700', color: c.fg }}>
             #{item.seq} · {item.title}
@@ -237,7 +238,7 @@ export function CaseScreen({ route, navigation }: NativeStackScreenProps<RootSta
         return (
           <Fragment key={item.id}>
             {header}
-            <TimelineCard item={item} timeZone={manifest.timeZone} onPress={() => navigation.navigate('Item', { id, itemId: item.id })} />
+            <TimelineCard item={item} timeZone={manifest.timeZone} vault={vault} root={root} onPress={() => navigation.navigate('Item', { id, itemId: item.id })} />
           </Fragment>
         );
       })}

@@ -59,7 +59,7 @@ That builds Storybook and writes `apps/mobile/storybook-snaps/index.html`, a con
 
 `pnpm test:stories` is the strict version: it fails on render errors and axe accessibility violations (including colour contrast) and compares screenshots with baselines.
 
-When adding a screen or a new state, add a story for it in `src/screens/screens.stories.tsx`. Seeds live in `src/testing/memory-vault.ts`.
+When adding a screen or a new state, add a story for it in `src/screens/screens.stories.tsx`. Seeds live in `src/testing/memory-vault.ts`. The demo photos (real JPEGs with the small EXIF preview a phone camera embeds) are made by `python3 apps/mobile/src/testing/fixtures/make-photos.py`.
 
 ## CI workflows
 

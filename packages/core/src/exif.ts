@@ -50,7 +50,44 @@ interface ExifTags {
   offsetTimeOriginal?: string;
 }
 
-function readExifTags(buf: Uint8Array): ExifTags | null {
+/**
+ * The small preview JPEG that cameras embed in EXIF (IFD1), usually about
+ * 160 × 120 pixels and 5–20 KB. Only needs the first ~128 KB of the file.
+ * Lets the app show a photo thumbnail without decrypting the whole photo.
+ * Returns null when there is none, or it is cut off by the end of `head`.
+ */
+export function readExifThumbnail(head: Uint8Array): Uint8Array | null {
+  const t = findTiff(head);
+  if (!t || t.length < 8) return null;
+  const le = t[0] === 0x49 && t[1] === 0x49;
+  if (!le && !(t[0] === 0x4d && t[1] === 0x4d)) return null;
+  const v = new DataView(t.buffer, t.byteOffset, t.byteLength);
+  const u16 = (p: number) => v.getUint16(p, le);
+  const u32 = (p: number) => v.getUint32(p, le);
+  const ifd0 = u32(4);
+  if (ifd0 + 2 > t.length) return null;
+  const next = ifd0 + 2 + u16(ifd0) * 12;
+  if (next + 4 > t.length) return null;
+  const ifd1 = u32(next);
+  if (!ifd1 || ifd1 + 2 > t.length) return null;
+  let offset = 0;
+  let length = 0;
+  for (let i = 0; i < u16(ifd1); i++) {
+    const e = ifd1 + 2 + i * 12;
+    if (e + 12 > t.length) return null;
+    const tag = u16(e);
+    // LONG values sit in the value field; SHORT ones in its first two bytes.
+    const value = u16(e + 2) === 3 ? u16(e + 8) : u32(e + 8);
+    if (tag === 0x0201) offset = value;
+    if (tag === 0x0202) length = value;
+  }
+  if (!offset || length < 4 || offset + length > t.length) return null;
+  const jpeg = t.subarray(offset, offset + length);
+  return jpeg[0] === 0xff && jpeg[1] === 0xd8 ? jpeg.slice() : null;
+}
+
+/** The TIFF block inside a JPEG's EXIF (APP1) segment. */
+function findTiff(buf: Uint8Array): Uint8Array | null {
   if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
   let o = 2;
   while (o + 4 <= buf.length) {
@@ -58,12 +95,17 @@ function readExifTags(buf: Uint8Array): ExifTags | null {
     const marker = buf[o + 1]!;
     const len = (buf[o + 2]! << 8) | buf[o + 3]!;
     if (marker === 0xe1 && buf[o + 4] === 0x45 && buf[o + 5] === 0x78 && buf[o + 6] === 0x69 && buf[o + 7] === 0x66) {
-      return parseTiff(buf.subarray(o + 10, Math.min(buf.length, o + 2 + len)));
+      return buf.subarray(o + 10, Math.min(buf.length, o + 2 + len));
     }
     if (marker === 0xda || marker === 0xd9) return null; // image data starts; no EXIF
     o += 2 + len;
   }
   return null;
+}
+
+function readExifTags(buf: Uint8Array): ExifTags | null {
+  const tiff = findTiff(buf);
+  return tiff ? parseTiff(tiff) : null;
 }
 
 function parseTiff(t: Uint8Array): ExifTags | null {

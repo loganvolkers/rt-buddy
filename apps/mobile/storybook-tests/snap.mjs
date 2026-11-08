@@ -53,7 +53,11 @@ try {
       await page.goto(`${base}/iframe.html?id=${s.id}&viewMode=story`);
       await page.waitForSelector('#storybook-root > *', { state: 'attached', timeout: 30_000 });
       await page.waitForFunction(() => !/Opening your vault|Opening case|Loading/.test(document.body.innerText), null, { timeout: 30_000 });
-      await page.waitForTimeout(500); // let play functions and fade-ins settle
+      await page.waitForFunction(() => {
+        const r = globalThis.__STORYBOOK_PREVIEW__?.storyRenders?.[0];
+        return !r || ['completed', 'finished', 'errored', 'aborted'].includes(r.phase); // play function done
+      }, null, { timeout: 30_000 });
+      await page.waitForTimeout(400); // let fade-ins settle
       // React Native Web scrolls inside the app, not the page: grow the
       // viewport until the longest scroll view fits, then take one picture.
       const tall = await page.evaluate(() => {

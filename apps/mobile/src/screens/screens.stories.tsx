@@ -147,3 +147,13 @@ export const NoteWithPrompts: Story = {
     await userEvent.click(screen.getByRole('button', { name: 'Add a What line' }));
   },
 };
+
+/** Play test: tap the photo to see it full screen. */
+export const ItemPhotoFullScreen: Story = {
+  ...ItemPhoto,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole('button', { name: /View full screen/ }));
+    // The viewer is a modal, rendered outside the story root.
+    await expect(await within(canvasElement.ownerDocument.body).findByRole('button', { name: 'Close' })).toBeInTheDocument();
+  },
+};

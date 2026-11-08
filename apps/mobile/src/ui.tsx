@@ -1,6 +1,8 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
+  Modal,
   Animated,
   Platform,
   Pressable,
@@ -421,3 +423,62 @@ const styles = StyleSheet.create({
   meter: { height: 8, borderRadius: 4, overflow: 'hidden', flexDirection: 'row', marginVertical: 4 },
   disclosure: { minHeight: 44, justifyContent: 'center' },
 });
+
+/** A rounded square picture, or an emoji on a tinted tile when there is none. */
+export function Thumb({ uri, glyph, size = 56 }: { uri: string | null; glyph: string; size?: number }) {
+  const c = useColors();
+  const frame = { width: size, height: size, borderRadius: size / 4, overflow: 'hidden' as const, backgroundColor: c.accentSoft, alignItems: 'center' as const, justifyContent: 'center' as const };
+  return (
+    <View style={frame} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {uri ? <Appear><Image source={{ uri }} style={{ width: size, height: size }} resizeMode="cover" /></Appear> : <Glyph size={Math.round(size / 2)}>{glyph}</Glyph>}
+    </View>
+  );
+}
+
+/**
+ * A photo on the item screen. Shows the small preview at once, the full photo
+ * when it has loaded, and opens full screen when tapped.
+ */
+export function PhotoPreview({ uri, label }: { uri: string; label: string }) {
+  const c = useColors();
+  const [open, setOpen] = useState(false);
+  const img = (mode: 'cover' | 'contain') => (
+    <Image
+      source={{ uri }}
+      style={{ width: '100%', height: '100%' }}
+      resizeMode={mode}
+      // Android: decode at view size, so a 12 MP photo does not fill memory.
+      resizeMethod="resize"
+    />
+  );
+  return (
+    <>
+      <Pressable
+        testID="button-view-photo"
+        accessibilityRole="button"
+        accessibilityLabel={`${label}. View full screen`}
+        onPress={() => setOpen(true)}
+        style={({ pressed }) => ({ width: '100%', aspectRatio: 4 / 3, borderRadius: 18, overflow: 'hidden', backgroundColor: c.line, transform: [{ scale: pressed ? 0.99 : 1 }] })}
+      >
+        {img('cover')}
+        <View style={{ position: 'absolute', right: 10, bottom: 10, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+          <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>⤢ View</Text>
+        </View>
+      </Pressable>
+      <Modal visible={open} animationType="fade" onRequestClose={() => setOpen(false)} statusBarTranslucent>
+        <View style={{ flex: 1, backgroundColor: '#000' }}>
+          {img('contain')}
+          <Pressable
+            testID="button-close-photo"
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+            onPress={() => setOpen(false)}
+            style={({ pressed }) => ({ position: 'absolute', top: 48, right: 16, minHeight: 48, paddingHorizontal: 18, borderRadius: 999, justifyContent: 'center', backgroundColor: pressed ? '#444' : 'rgba(40,40,40,0.85)' })}
+          >
+            <Text style={{ color: '#fff', fontSize: 17, fontWeight: '700' }}>✕ Close</Text>
+          </Pressable>
+        </View>
+      </Modal>
+    </>
+  );
+}

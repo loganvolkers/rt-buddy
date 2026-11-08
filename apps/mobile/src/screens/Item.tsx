@@ -12,8 +12,9 @@ import {
 } from '@rt-buddy/core';
 import type { RootStack } from '../App';
 import { friendlyDay, friendlyTime, kindOf } from '../format';
+import { useEvidenceImage } from '../images';
 import { caseSecrets, useCase } from '../state';
-import { Body, Busy, Button, Card, Chip, Disclosure, Field, Heading, Notice, Screen, StampBadge, Title, useColors } from '../ui';
+import { Body, Busy, Button, Card, Chip, Disclosure, PhotoPreview, Field, Heading, Notice, Screen, StampBadge, Title, useColors } from '../ui';
 
 function ProofExplainer({ status, blocks, when }: { status: ReturnType<typeof itemStampStatus>; blocks?: string; when: string }) {
   if (status === 'confirmed')
@@ -27,6 +28,9 @@ export function ItemScreen({ route, navigation }: NativeStackScreenProps<RootSta
   const { manifest, reload, root, vault } = useCase(id);
   const c = useColors();
   const item = manifest?.items.find((i) => i.id === itemId);
+  // Hooks run before the early returns below. The small preview shows first.
+  const thumb = useEvidenceImage(vault, root, item, 'thumb');
+  const full = useEvidenceImage(vault, root, item, 'full');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [significance, setSignificance] = useState('');
@@ -118,6 +122,7 @@ export function ItemScreen({ route, navigation }: NativeStackScreenProps<RootSta
         </Chip>
         <Chip>🗓️ {when}</Chip>
       </View>
+      {full ?? thumb ? <PhotoPreview uri={(full ?? thumb)!} label={`${k.word} for evidence ${item.seq}: ${item.title}`} /> : null}
 
       <Field label="Title" help="A few words. It becomes part of the file name." placeholder="Living room carpet stain" value={title} onChangeText={setTitle} />
       <Field label="What it shows" help="What will someone see or hear?" placeholder="Water stain on the carpet under the window." value={description} onChangeText={setDescription} multiline />
