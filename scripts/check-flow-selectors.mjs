@@ -4,7 +4,7 @@
 // When a screen's wording or a button label changes, the flow only fails on the
 // emulator, about half an hour after a push. This check catches that in a second.
 //
-// - `id: button-…` / `id: field-…` must match a label in apps/mobile/src
+// - `id: button-…` / `id: field-…` (a regex, like text) must match a label in apps/mobile/src
 //   (ui.tsx makes test ids from labels with slugId) or a literal testID.
 // - Text selectors are regular expressions. Each literal piece of one (digits
 //   left out, since counts and times vary) must appear in the app's or core's
@@ -118,7 +118,16 @@ for (const f of flows) {
     const where = `${relative(repo, f)}:${i + 1}`;
     checked++;
     if (m[1] === 'id') {
-      if (!value.includes(':') && !ids.has(value)) problems.push(`${where}: no button or field makes the id "${value}"`);
+      // Ids are regular expressions too, e.g. button-export(-a-draft)?-package.
+      const re = (() => {
+        try {
+          return new RegExp(`^(?:${value})$`);
+        } catch {
+          return null;
+        }
+      })();
+      const found = ids.has(value) || (re && [...ids].some((x) => re.test(x)));
+      if (!value.includes(':') && !found) problems.push(`${where}: no button or field makes the id "${value}"`);
     } else {
       for (const p of pieces(value)) if (!shown(p, typed)) problems.push(`${where}: "${p}" (from "${value}") is not in the app's text`);
     }
