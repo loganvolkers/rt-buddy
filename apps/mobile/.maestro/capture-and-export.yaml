@@ -39,12 +39,18 @@ name: capture-and-export
 - runFlow: subflows/blur-fields.yaml
 - tapOn:
     id: button-save
-# "Saved." is at the top; the form may still be scrolled to Why it matters.
+# "Saved." sits in the sticky footer; blur again so Android Back leaves the screen
+# instead of only dismissing a leftover keyboard.
 - scrollUntilVisible:
     element: "Saved."
     direction: UP
     timeout: 30000
+- runFlow: subflows/blur-fields.yaml
 - back
+- extendedWaitUntil:
+    visible:
+      id: button-take-a-photo
+    timeout: 30000
 
 # A photo from the camera
 - scrollUntilVisible:
@@ -80,7 +86,11 @@ name: capture-and-export
     element: "Saved."
     direction: UP
     timeout: 30000
+- runFlow: subflows/blur-fields.yaml
 - back
+- extendedWaitUntil:
+    visible: ".*Cold radiator.*"
+    timeout: 30000
 
 # Timeline shows both items, not yet timestamped
 - scrollUntilVisible:

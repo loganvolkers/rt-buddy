@@ -1,5 +1,6 @@
 # Dismiss the soft keyboard without sending Android Back (which leaves the screen
-# when the keyboard is already down). Tap a non-editable heading on the current form.
+# when the keyboard is already down). Tap non-editable copy on the current form.
+# Include help near lower fields so this still works after scrolling to Why it matters.
 appId: ca.rtbuddy
 ---
 - runFlow:
@@ -14,6 +15,21 @@ appId: ca.rtbuddy
       - tapOn: ".*becomes part of the file name.*"
 - runFlow:
     when:
+      visible: "What will someone see or hear.*"
+    commands:
+      - tapOn: "What will someone see or hear.*"
+- runFlow:
+    when:
+      visible: "How does this help your side.*"
+    commands:
+      - tapOn: "How does this help your side.*"
+- runFlow:
+    when:
       visible: "The RTB asks for the times of the important parts.*"
     commands:
       - tapOn: "The RTB asks for the times of the important parts.*"
+- runFlow:
+    when:
+      visible: "Evidence #[0-9]+"
+    commands:
+      - tapOn: "Evidence #[0-9]+"
