@@ -69,14 +69,59 @@ Never regenerate them outside the container: fonts render slightly differently a
 
 Test Lab bills physical-device time per minute beyond the free daily quota. With two devices and an 8-minute limit per run, a run costs well under a dollar.
 
+## Local quality gate
+
+Before trusting a change, or before installing a build on your phone:
+
+```bash
+pnpm check
+```
+
+That runs typecheck, lint, and every package's unit / screen / CLI end-to-end tests. Add the bats black-box suite when you have changed the CLI packaging or outside verifiers:
+
+```bash
+cd apps/cli && ../../node_modules/.bin/bats test/bats
+```
+
+A green `pnpm check` plus a green **Android** workflow (Maestro on the emulator) is the bar for "ready for manual device testing." Firebase Test Lab is optional until its secrets are configured.
+
+## Manual testing on your Android phone
+
+1. **Confirm local + CI quality first.** Run `pnpm check`. On GitHub, the latest **CI** and **Android** runs for the branch should be green (APK permissions/trackers + Maestro).
+2. **Get an installable APK** (pick one):
+   - **EAS preview (easiest):** from `apps/mobile`, `npx eas-cli build --platform android --profile preview` (or run the **EAS build** workflow with profile `preview`). Install from the Expo link or QR code.
+   - **GitHub artifact:** download `rt-buddy.apk` from a successful Android workflow run and `adb install -r rt-buddy.apk`, or open the file on the phone.
+   - **USB / local SDK:** `cd apps/mobile && npx expo run:android` with the phone in developer mode.
+3. **Smoke the critical path on device:**
+   - Diagnostics → Run self-test (must pass).
+   - Create a case → write a note → take a photo → import a gallery item or PDF.
+   - Timestamp now → later, Check for Bitcoin confirmations.
+   - Check and export evidence package (share sheet opens; package has no dispute access code).
+   - Back up with a passphrase; restore that backup (or a CLI-made one).
+4. **Optional local calendars** while iterating: `node apps/cli/dist/fake-calendar.cjs --port 7777`, then set `RTB_CALENDARS` as in the section above. Live OpenTimestamps is fine for a real phone smoke test (only fingerprints leave the device).
+
 ## Building on Expo (EAS)
 
 The app is linked to the Expo project `29808f3a-229f-4614-99ba-9d48964a883e` (`extra.eas.projectId` in `apps/mobile/app.json`), with build profiles in `apps/mobile/eas.json`:
 
 - `preview`: an installable APK for your own phone;
 - `development`: a dev-client APK for working with Metro;
-- `production`: a signed app bundle for Google Play (later).
+- `production`: a signed Android App Bundle (AAB) for Google Play.
 
 To build from GitHub, create an access token at expo.dev (Account settings → Access tokens), add it as the repository secret `EXPO_TOKEN`, then run the **EAS build** workflow from the Actions tab. Locally: `cd apps/mobile && npx eas-cli build --platform android --profile preview`.
 
 Releases for F-Droid are built from source by F-Droid itself, so EAS is a convenience, not a dependency.
+
+## First Google Play release (Expo / EAS)
+
+Do this only after a green Android Maestro run and a successful manual smoke test on your phone. Architecture still prefers GitHub Releases and F-Droid first; Play is the next distribution channel.
+
+1. **Play Console app.** Create the app (or open the existing one) with package name `ca.rtbuddy` (already set in `apps/mobile/app.json`). Complete the dashboard declarations: app access, ads (none), content rating, target audience, News app (no), Data safety (see below), and a privacy policy URL.
+2. **Privacy / Data safety.** RT Buddy stores evidence on-device, uses the camera and microphone only for capture you start, and on "Timestamp now" / confirmation checks sends SHA-256 fingerprints to public OpenTimestamps calendars over the network. There is no account, analytics, or crash reporting. Publish a short privacy policy that says that, then fill Data safety to match.
+3. **Store listing assets.** Add an adaptive icon and splash under `apps/mobile` (referenced from `app.json`), Play feature graphic, screenshots, short/full description, and contact email. Until icons exist, use a simple placeholder for internal testing only.
+4. **Credentials.** From `apps/mobile`, `npx eas-cli credentials -p android` and let EAS manage the upload key, or supply a Play App Signing key. Keep the keystore backup somewhere safe.
+5. **Build the AAB.** `cd apps/mobile && npx eas-cli build --platform android --profile production` (or the **EAS build** workflow with profile `production`). `autoIncrement` bumps the native version code from EAS.
+6. **Submit to the internal test track.** `npx eas-cli submit --platform android --profile production` uploads a draft/internal release (`eas.json` → `submit.production`). In Play Console, add yourself as an internal tester, install from the testing link, and re-run the smoke path above on a store-signed build.
+7. **Promote when ready.** Move the release to closed testing, then production, only after internal testers are happy. Before any public release, set `reviewedAt` in `packages/core/rules/` after checking every RTB limit and link against the official pages.
+
+Pre-release checklist: green `pnpm check`, green Android CI, on-device self-test pass, Data safety + privacy policy published, icon/screenshots present, production AAB installed from the internal track.

@@ -28,14 +28,13 @@ export function NoteScreen({ route, navigation }: NativeStackScreenProps<RootSta
   };
 
   return (
-    <Screen>
+    <Screen footer={busy ? <Busy label="Saving and signing…" /> : <Button label="Save note" onPress={save} />}>
       <Title>Write a note</Title>
       <Body muted>Write down what happened as soon as you can: who, what, when and where. The note is signed and timestamped like any other evidence.</Body>
       <Field label="Title" help="For example: Phone call with landlord about the heater" value={title} onChangeText={setTitle} />
       <Field label="Note" value={text} onChangeText={setText} multiline />
       <Field label="Why it matters" value={significance} onChangeText={setSignificance} multiline />
       {error ? <Notice tone="error">{error}</Notice> : null}
-      {busy ? <Busy label="Saving and signing…" /> : <Button label="Save note" onPress={save} />}
     </Screen>
   );
 }

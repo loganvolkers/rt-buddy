@@ -23,10 +23,8 @@ name: capture-and-export
 - tapOn:
     id: field-why-it-matters
 - inputText: "Shows I reported the problem"
+# Save note sits in a sticky footer so the soft keyboard cannot cover it.
 - hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: button-save-note
 - tapOn:
     id: button-save-note
 - extendedWaitUntil:
@@ -64,14 +62,12 @@ name: capture-and-export
     id: field-why-it-matters
 - inputText: "Shows the heat is still not working"
 - hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: button-save
+# Item Save is also sticky; "Saved." appears above the footer.
 - tapOn:
     id: button-save
-- scrollUntilVisible:
-    element: "Saved."
-    direction: UP
+- extendedWaitUntil:
+    visible: "Saved."
+    timeout: 30000
 - back
 
 # Timeline shows both items, not yet timestamped
