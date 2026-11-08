@@ -11,24 +11,30 @@ name: capture-and-export
     env:
       TITLE: "Heat not working"
 
-# A written note
+# A written note. Do not call hideKeyboard before Save: on Android that sends
+# Back, and if the soft keyboard is already down it leaves the Note screen.
+# Save note is in a sticky footer, so it stays tappable with the keyboard up.
 - tapOn:
     id: button-write-a-note
-- tapOn:
-    id: field-title
-- inputText: "Call with landlord"
 - tapOn:
     id: field-note
 - inputText: "Landlord said the heat would be fixed next week."
 - tapOn:
-    id: field-why-it-matters
-- inputText: "Shows I reported the problem"
-# Save note sits in a sticky footer so the soft keyboard cannot cover it.
-- hideKeyboard
-- tapOn:
     id: button-save-note
 - extendedWaitUntil:
     visible: "Evidence #1"
+    timeout: 30000
+- tapOn:
+    id: field-title
+- eraseText: 20
+- inputText: "Call with landlord"
+- tapOn:
+    id: field-why-it-matters
+- inputText: "Shows I reported the problem"
+- tapOn:
+    id: button-save
+- extendedWaitUntil:
+    visible: "Saved."
     timeout: 30000
 - back
 
@@ -47,22 +53,18 @@ name: capture-and-export
     id: field-title
 - eraseText: 20
 - inputText: "Cold radiator"
-- hideKeyboard
 - scrollUntilVisible:
     element:
       id: field-what-it-shows
 - tapOn:
     id: field-what-it-shows
 - inputText: "Radiator in the bedroom is cold to the touch."
-- hideKeyboard
 - scrollUntilVisible:
     element:
       id: field-why-it-matters
 - tapOn:
     id: field-why-it-matters
 - inputText: "Shows the heat is still not working"
-- hideKeyboard
-# Item Save is also sticky; "Saved." appears above the footer.
 - tapOn:
     id: button-save
 - extendedWaitUntil:

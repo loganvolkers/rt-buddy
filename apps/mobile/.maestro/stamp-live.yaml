@@ -16,7 +16,7 @@ tags:
 - tapOn:
     id: field-note
 - inputText: "Live timestamp check."
-- hideKeyboard
+# Avoid hideKeyboard: on Android it sends Back and can leave the screen.
 - tapOn:
     id: button-save-note
 - extendedWaitUntil:
