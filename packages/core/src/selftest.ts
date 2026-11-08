@@ -27,7 +27,7 @@ import { type ScryptParams, openSecrets, sealSecrets } from './secrets';
 /**
  * A self-test of everything core needs from the JavaScript engine and the
  * file system it runs on. It runs in Node (unit tests) and on the phone under
- * Hermes (Diagnostics screen, driven by Maestro in CI), so engine gaps such as
+ * Hermes (Diagnostics screen, driven by Speedrun in CI), so engine gaps such as
  * a missing Intl feature show up as a failed check, not a crash in the field.
  * It never touches the network: stamping uses an in-memory calendar.
  */

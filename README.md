@@ -6,7 +6,7 @@ It is free, open source (MIT), and **local-first**: no accounts, no servers, no 
 
 > RT Buddy helps you follow the RTB's evidence procedure. It does not give legal advice. For help with your situation, contact the [Tenant Resource & Advisory Centre (TRAC)](https://tenants.bc.ca/) or a lawyer.
 
-**Status:** Milestone 1. The core library and the `rtb` command-line tool are tested end to end. The Android app typechecks, bundles, and has automated emulator (Maestro) and screen tests; install a preview APK to smoke-test on your own phone (see [docs/testing.md](docs/testing.md)).
+**Status:** Milestone 1. The core library and the `rtb` command-line tool are tested end to end. The Android app typechecks, bundles, and has automated emulator (Speedrun) and screen tests; install a preview APK to smoke-test on your own phone (see [docs/testing.md](docs/testing.md)).
 
 ## What it does
 
@@ -137,6 +137,7 @@ Every exported package has a `verification/` folder and a `Verification-Appendix
 | `apps/mobile` | The Expo Android app. |
 | `docs/case-folder-format.md` | The open case folder and package formats. |
 | `docs/architecture.md` | Design decisions, library spikes, and plans for later milestones. |
+| `AGENTS.md`, `docs/agent-collaboration.md` | Instructions for coding agents, and the team board they use to share discoveries and claims. |
 
 ## Development
 

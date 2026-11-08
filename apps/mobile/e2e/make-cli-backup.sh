@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build a case with the real rtb CLI (stamped and confirmed against the local
 # fake calendars), back it up, and write the zip to $1. The restore-cli-backup
-# Maestro flow then restores it on the phone.
+# Speedrun flow then restores it on the phone.
 set -euo pipefail
 OUT=${1:?usage: make-cli-backup.sh <output.zip>}
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
