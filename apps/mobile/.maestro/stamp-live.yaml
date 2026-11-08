@@ -31,4 +31,5 @@ tags:
 - extendedWaitUntil:
     visible: "Timestamped 1 item.*"
     timeout: 90000
-- assertVisible: "Timestamp pending"
+- scrollUntilVisible:
+    element: ".*Timestamp pending.*"

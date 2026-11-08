@@ -79,7 +79,7 @@ export function BackupScreen({ route, navigation }: NativeStackScreenProps<RootS
     setMessage(null);
     const res = await DocumentPicker.getDocumentAsync({ type: ['application/zip', 'application/x-zip-compressed', '*/*'], copyToCacheDirectory: true });
     if (res.canceled || !res.assets[0]) return;
-    setBusy('Restoring…');
+    setBusy('Unlocking and restoring… this can take a couple of minutes on a phone.');
     try {
       const newId = newCaseId();
       const m = await importCaseBackup(vault.readExternal(res.assets[0].uri), vault.fs, caseRoot(newId), pass, { key: vault.key });

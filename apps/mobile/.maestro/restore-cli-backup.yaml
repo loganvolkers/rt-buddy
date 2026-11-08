@@ -28,9 +28,11 @@ name: restore-cli-backup
           text: "Downloads"
           optional: true
 - tapOn: "rtb-e2e-backup.zip"
+# Unlocking a desktop-made backup runs scrypt in JavaScript: slow on phones.
 - extendedWaitUntil:
     visible: "Made with the CLI"
-    timeout: 60000
+    timeout: 300000
 - scrollUntilVisible:
     element: ".*Lease agreement.*"
-- assertVisible: "Timestamp confirmed"
+- scrollUntilVisible:
+    element: ".*Timestamp confirmed.*"
