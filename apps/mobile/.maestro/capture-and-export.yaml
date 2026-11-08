@@ -11,14 +11,14 @@ name: capture-and-export
     env:
       TITLE: "Heat not working"
 
-# A written note. Do not call hideKeyboard before Save: on Android that sends
-# Back, and if the soft keyboard is already down it leaves the Note screen.
-# Save note is in a sticky footer, so it stays tappable with the keyboard up.
+# A written note. Sticky footer lifts above the keyboard; blur first so the tap
+# is reliable even if the keyboard animation is slow on CI emulators.
 - tapOn:
     id: button-write-a-note
 - tapOn:
     id: field-note
 - inputText: "Landlord said the heat would be fixed next week."
+- runFlow: subflows/blur-fields.yaml
 - tapOn:
     id: button-save-note
 - extendedWaitUntil:
@@ -31,6 +31,7 @@ name: capture-and-export
 - tapOn:
     id: field-why-it-matters
 - inputText: "Shows I reported the problem"
+- runFlow: subflows/blur-fields.yaml
 - tapOn:
     id: button-save
 - extendedWaitUntil:
@@ -65,6 +66,7 @@ name: capture-and-export
 - tapOn:
     id: field-why-it-matters
 - inputText: "Shows the heat is still not working"
+- runFlow: subflows/blur-fields.yaml
 - tapOn:
     id: button-save
 - extendedWaitUntil:

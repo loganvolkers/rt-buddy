@@ -31,7 +31,7 @@ With a device or emulator connected and the app installed:
 bash apps/mobile/e2e/run.sh path/to/app.apk e2e-out
 ```
 
-Maestro tip: do not put `hideKeyboard` immediately before a tap on Android. It sends the Back key, and if the soft keyboard is already down that leaves the current screen. Prefer sticky footer actions (Save / Save note) or scroll to the next field and tap it.
+Maestro tip: do not put `hideKeyboard` immediately before a tap on Android. It sends the Back key, and if the soft keyboard is already down that leaves the current screen. Prefer `subflows/blur-fields.yaml` (tap help text to dismiss the keyboard) and sticky footer actions. Sticky footers also lift above the keyboard via `keyboardDidShow` padding because edge-to-edge Android ignores `adjustResize`.
 
 The local fake OpenTimestamps calendar is handy for manual testing too:
 
