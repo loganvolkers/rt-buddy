@@ -1,9 +1,12 @@
 import { screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import { Keyboard } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
 import { CASES_DIR } from '../src/vault';
-import { listFilesRecursive, loadCase, unlockCase, verifyCase } from '@rt-buddy/core';
+import { fromBase64, listFilesRecursive, loadCase, readExifThumbnail, unlockCase, verifyCase } from '@rt-buddy/core';
+import { loadThumbnail } from '../src/images';
+import { THERMOSTAT_JPEG_BASE64 } from '../src/testing/fixtures/photos';
 import { goBack, makeTestVault, renderApp } from './harness';
 
 const user = userEvent.setup({ advanceTimers: undefined });
@@ -32,6 +35,7 @@ describe('RT Buddy app', () => {
     await renderApp(vault);
     expect(await screen.findByText(/No cases yet/)).toBeOnTheScreen();
     expect(screen.getByText(/Everything stays on this phone/)).toBeOnTheScreen();
+    expect(screen.getByText('Your cases')).toBeOnTheScreen(); // the Maestro self-test waits for it
   });
 
   test('create a case, add a note, stamp, confirm, verify — all encrypted at rest', async () => {
@@ -68,6 +72,23 @@ describe('RT Buddy app', () => {
     expect(await unlockCase(vault.fs, root, { key: vault.key })).toMatchObject({ rtbFileNumber: '910001234', disputeAccessCode: 'SECRET-77' });
   });
 
+  test('saving closes the keyboard, so Android Back leaves the screen in one press', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    const { vault } = makeTestVault();
+    await renderApp(vault);
+    await newCase('Heat not working');
+    dismiss.mockClear();
+    await addNote('Call with landlord', 'Landlord said the heat would be fixed next week.', 'Shows I reported it');
+    expect(dismiss).toHaveBeenCalled();
+
+    dismiss.mockClear();
+    await user.type(screen.getByLabelText('Why it matters'), ' again');
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved.')).toBeOnTheScreen();
+    expect(dismiss).toHaveBeenCalled();
+    dismiss.mockRestore();
+  });
+
   test('camera photo is imported, described, and the temp copy discarded', async () => {
     const { vault, external, discarded } = makeTestVault();
     await external.writeFile('/cache/ImagePicker/photo1.jpg', new Uint8Array(5000).fill(7));
@@ -97,6 +118,32 @@ describe('RT Buddy app', () => {
     const m = await loadCase(vault.fs, `${CASES_DIR}/${id}`);
     expect(m.items[0]).toMatchObject({ title: 'Mould behind fridge', kind: 'photo' });
     expect(m.items[0]!.attestations).toHaveLength(2);
+  });
+
+  test('a photo shows on its item and in the timeline, decrypted in memory only', async () => {
+    const { vault, disk, external } = makeTestVault();
+    const photo = fromBase64(THERMOSTAT_JPEG_BASE64);
+    await external.writeFile('/cache/ImagePicker/thermostat.jpg', photo);
+    (ImagePicker.launchCameraAsync as jest.Mock).mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ uri: 'file:///cache/ImagePicker/thermostat.jpg', fileName: 'thermostat.jpg', mimeType: 'image/jpeg' }],
+    });
+    await renderApp(vault);
+    await newCase('Heat');
+    await user.press(screen.getByRole('button', { name: 'Take a photo' }));
+    expect(await screen.findByLabelText(/Photo for evidence 1: Photo\. View full screen/)).toBeOnTheScreen();
+
+    // The timeline uses the small preview embedded in the photo, not the whole photo.
+    const [id] = await vault.fs.list(CASES_DIR);
+    const root = `${CASES_DIR}/${id}`;
+    const item = (await loadCase(vault.fs, root)).items[0]!;
+    const preview = readExifThumbnail(photo)!;
+    expect(await loadThumbnail(vault, root, item)).toBe(`data:image/jpeg;base64,${Buffer.from(preview).toString('base64')}`);
+    expect(preview.length).toBeLessThan(photo.length / 4);
+
+    // Neither the photo nor its preview is readable on "disk".
+    const probe = Buffer.from(preview.subarray(200, 232)).toString('latin1');
+    for (const [path, bytes] of disk.files) expect({ path, leaked: Buffer.from(bytes).toString('latin1').includes(probe) }).toEqual({ path, leaked: false });
   });
 
   test('export checks the RTB rules, then shares a zip without the access code', async () => {
@@ -162,8 +209,8 @@ describe('RT Buddy app', () => {
     });
     await renderApp(vault);
     await newCase('Gallery import');
-    await user.press(screen.getByRole('button', { name: 'Import photos, screenshots or videos' }));
-    expect(await screen.findByText(/Imported 1 item/)).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Import from gallery' }));
+    expect(await screen.findByText(/Added 1 item/)).toBeOnTheScreen();
     expect(discarded).toEqual(['file:///cache/ImagePicker/gallery1.jpg']);
     const [id] = await vault.fs.list(CASES_DIR);
     const m = await loadCase(vault.fs, `${CASES_DIR}/${id}`);
@@ -180,8 +227,8 @@ describe('RT Buddy app', () => {
     });
     await renderApp(vault);
     await newCase('Document import');
-    await user.press(screen.getByRole('button', { name: 'Import a file (PDF, document, email)' }));
-    expect(await screen.findByText(/Imported 1 file/)).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Import a file' }));
+    expect(await screen.findByText(/Added 1 file/)).toBeOnTheScreen();
     expect(discarded).toEqual(['file:///cache/DocumentPicker/lease.pdf']);
     const [id] = await vault.fs.list(CASES_DIR);
     const m = await loadCase(vault.fs, `${CASES_DIR}/${id}`);

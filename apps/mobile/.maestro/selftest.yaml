@@ -22,9 +22,9 @@ tags:
 - tapOn:
     id: button-run-self-test
 # Results appear as a growing list; keep scrolling until the verdict shows.
-# Full-strength scrypt on a CI emulator can take several minutes by itself.
+# Backup-strength scrypt alone can take 5–9 minutes on a loaded CI emulator.
 - scrollUntilVisible:
     element: "Self-test (passed|failed)"
-    timeout: 900000
+    timeout: 1200000
 - takeScreenshot: selftest-result
 - assertVisible: "Self-test passed"

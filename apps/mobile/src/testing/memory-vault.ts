@@ -10,6 +10,7 @@ import {
   addEvidence,
   addNote,
   createCase,
+  fromBase64,
   joinPath,
   stampCase,
   unlockCase,
@@ -17,6 +18,7 @@ import {
   upgradeCase,
 } from '@rt-buddy/core';
 import type { ShareableFileSystem, Vault } from '../vault';
+import { MOULD_JPEG_BASE64, THERMOSTAT_JPEG_BASE64 } from './fixtures/photos';
 
 export class MemoryShareFs extends MemoryFileSystem implements ShareableFileSystem {
   uri(path: string) {
@@ -45,6 +47,10 @@ export function createMemoryVault() {
     },
   };
   return { vault, disk, external, net, discarded };
+}
+
+async function* jpeg(base64: string) {
+  yield fromBase64(base64);
 }
 
 async function* bytes(n: number, seed: number) {
@@ -81,7 +87,7 @@ export async function seedTimelineCase(): Promise<SeededCase> {
   const photo = await addEvidence(
     vault.fs,
     root,
-    { source: bytes(2_400_000, 7), originalName: 'IMG_0042.jpg', title: 'Thermostat at 14 degrees', description: 'Living room thermostat shows 14 °C at 8 pm.', significance: 'The unit was below a reasonable temperature.', capturedAt: '2024-01-16T04:00:00Z' },
+    { source: jpeg(THERMOSTAT_JPEG_BASE64), originalName: 'IMG_0042.jpg', title: 'Thermostat at 14 degrees', description: 'Living room thermostat shows 14 °C at 8 pm.', significance: 'The unit was below a reasonable temperature.', capturedAt: '2024-01-16T04:00:00Z' },
     secrets,
   );
   await stampCase(vault.fs, root, vault.fetch, vault.ots);
@@ -93,4 +99,37 @@ export async function seedTimelineCase(): Promise<SeededCase> {
   );
   await updateEvidence(vault.fs, root, audio.id, { description: 'Bedroom radiator banging at night.' });
   return { vault, caseId, itemIds: [note.id, photo.id, audio.id] };
+}
+
+/** A case just created, with no evidence yet. */
+export async function seedEmptyCase(): Promise<SeededCase> {
+  const { vault } = createMemoryVault();
+  const caseId = 'c-demo00000002';
+  await createCase(vault.fs, joinPath('/cases', caseId), { title: 'Deposit not returned' }, { key: vault.key });
+  return { vault, caseId, itemIds: [] };
+}
+
+/** Every item described and confirmed: the case is ready to export. */
+export async function seedReadyCase(): Promise<SeededCase> {
+  const { vault, net } = createMemoryVault();
+  const caseId = 'c-demo00000003';
+  const root = joinPath('/cases', caseId);
+  await createCase(vault.fs, root, { title: 'Mould in bathroom', rtbFileNumber: '910005678' }, { key: vault.key });
+  const secrets = await unlockCase(vault.fs, root, { key: vault.key });
+  const a = await addEvidence(
+    vault.fs,
+    root,
+    { source: jpeg(MOULD_JPEG_BASE64), originalName: 'IMG_0101.jpg', title: 'Mould above shower', description: 'Black mould on the ceiling above the shower.', significance: 'Shows the problem I reported in March.', capturedAt: '2024-02-03T19:20:00Z' },
+    secrets,
+  );
+  const b = await addNote(
+    vault.fs,
+    root,
+    { title: 'Email to landlord', text: 'Sent photos and asked for repair.', significance: 'Shows I asked for the repair in writing.', capturedAt: '2024-02-04T17:05:00Z' },
+    secrets,
+  );
+  await stampCase(vault.fs, root, vault.fetch, vault.ots);
+  net.mine();
+  await upgradeCase(vault.fs, root, vault.fetch, vault.ots);
+  return { vault, caseId, itemIds: [a.id, b.id] };
 }

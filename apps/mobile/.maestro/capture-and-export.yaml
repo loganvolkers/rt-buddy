@@ -19,6 +19,8 @@ name: capture-and-export
     id: field-note
 - inputText: "Landlord said the heat would be fixed next week."
 - runFlow: subflows/blur-fields.yaml
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     id: button-save-note
 - extendedWaitUntil:
@@ -37,14 +39,19 @@ name: capture-and-export
     id: field-why-it-matters
 - inputText: "Shows I reported the problem"
 - runFlow: subflows/blur-fields.yaml
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     id: button-save
-# "Saved." is at the top; the form may still be scrolled to Why it matters.
 - scrollUntilVisible:
     element: "Saved."
     direction: UP
     timeout: 30000
-- back
+- runFlow: subflows/leave-item.yaml
+- extendedWaitUntil:
+    visible:
+      id: button-take-a-photo
+    timeout: 30000
 
 # A photo from the camera
 - scrollUntilVisible:
@@ -61,6 +68,7 @@ name: capture-and-export
     id: field-title
 - eraseText: 20
 - inputText: "Cold radiator"
+- runFlow: subflows/blur-fields.yaml
 - scrollUntilVisible:
     element:
       id: field-what-it-shows
@@ -74,15 +82,16 @@ name: capture-and-export
     id: field-why-it-matters
 - inputText: "Shows the heat is still not working"
 - runFlow: subflows/blur-fields.yaml
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     id: button-save
 - scrollUntilVisible:
     element: "Saved."
     direction: UP
     timeout: 30000
-- back
-
-# Timeline shows both items, not yet timestamped
+- runFlow: subflows/leave-item.yaml
+# Case next-step + Add evidence fill the first screen; timeline is below.
 - scrollUntilVisible:
     element: ".*Call with landlord.*"
 - scrollUntilVisible:
@@ -90,7 +99,7 @@ name: capture-and-export
 - scrollUntilVisible:
     element: ".*Not timestamped yet.*"
 
-# Export goes to the share sheet
+# Export goes to the system share sheet
 - scrollUntilVisible:
     element:
       id: button-check-and-export-evidence-package
@@ -98,16 +107,25 @@ name: capture-and-export
     id: button-check-and-export-evidence-package
 - assertVisible: "Evidence package"
 - scrollUntilVisible:
-    element: "Export (a draft )?package"
-- tapOn: "Export (a draft )?package"
-# API 34 often routes the chooser straight into Bluetooth; dialogTitle is ignored.
-# Confirm a system share UI, dismiss it, then check the in-app success copy.
+    element:
+      id: "button-export(-a-draft)?-package"
+- tapOn:
+    id: "button-export(-a-draft)?-package"
+# Android P+ ignores EXTRA_TITLE ("Save or send…"). On this emulator the chooser
+# often has only Bluetooth and jumps straight to the device picker.
 - extendedWaitUntil:
-    visible: ".*(Bluetooth|Share|Nearby|Copy|Scanning|Available devices|Choose).*"
+    visible: ".*(Bluetooth|Share|Nearby|Save or send|Choose|Copy|Files|Drive|Scanning|Available devices).*"
     timeout: 90000
 - takeScreenshot: share-sheet
 - back
-- extendedWaitUntil:
-    visible: "Package RTB-Evidence-.* is ready.*"
+# Leave the Bluetooth device picker if the chooser auto-opened it.
+- runFlow:
+    when:
+      visible: ".*(Bluetooth|Choose a device|Available devices).*"
+    commands:
+      - back
+# shareAsync resolves after the sheet is dismissed; the success notice is near the top.
+- scrollUntilVisible:
+    element: "Package .* is ready.*"
+    direction: UP
     timeout: 30000
-
