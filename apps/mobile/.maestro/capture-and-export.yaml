@@ -91,11 +91,7 @@ name: capture-and-export
     direction: UP
     timeout: 30000
 - runFlow: subflows/leave-item.yaml
-- extendedWaitUntil:
-    visible: ".*Cold radiator.*"
-    timeout: 30000
-
-# Timeline shows both items, not yet timestamped
+# Case next-step + Add evidence fill the first screen; timeline is below.
 - scrollUntilVisible:
     element: ".*Call with landlord.*"
 - scrollUntilVisible:
