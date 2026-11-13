@@ -1,10 +1,15 @@
 name: EAS build
 
-# Builds an installable APK on Expo's servers (free tier) and prints a link
-# to install it on a phone. Run by hand from the Actions tab. Needs the
-# EXPO_TOKEN repository secret (expo.dev > Account settings > Access tokens).
-# The GitHub-built APK from the Android workflow works too; this one is
-# convenient for installing on your own phone with a link or QR code.
+# Builds on Expo's servers. Preview/development produce APKs; production
+# produces an AAB for Google Play. Optional auto-submit uploads the AAB to
+# the Play internal test track (see apps/mobile/eas.json).
+#
+# One-time setup (docs/testing.md → "Wire Expo → Play deploys"):
+#   1. Repository secret EXPO_TOKEN (expo.dev → Access tokens)
+#   2. Google Play service account key assigned to ca.rtbuddy in Expo credentials
+#
+# The GitHub-built APK from the Android workflow is separate; use this for
+# Expo-hosted installs and Play submissions.
 
 on:
   workflow_dispatch:
@@ -14,6 +19,10 @@ on:
         type: choice
         options: [preview, development, production]
         default: preview
+      submit:
+        description: After a production build, submit to Play (internal track)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,7 +36,15 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          if [ -z "$EXPO_TOKEN" ]; then echo "::error::Add the EXPO_TOKEN repository secret first (see docs/testing.md)."; exit 1; fi
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add the EXPO_TOKEN repository secret first (see docs/testing.md → Wire Expo → Play deploys)."
+            exit 1
+          fi
+      - name: Reject submit on non-production profiles
+        if: ${{ inputs.submit && inputs.profile != 'production' }}
+        run: |
+          echo "::error::submit=true only works with profile=production (AAB). Preview/development are APKs."
+          exit 1
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
@@ -36,7 +53,24 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Start the build on EAS
+        id: eas
         working-directory: apps/mobile
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: npx -y eas-cli@25.3.0 build --platform android --profile "${{ inputs.profile }}" --non-interactive --no-wait --json | tee build.json
+          PROFILE: ${{ inputs.profile }}
+          SUBMIT: ${{ inputs.submit }}
+        run: |
+          set -euo pipefail
+          args=(build --platform android --profile "$PROFILE" --non-interactive --no-wait --json)
+          if [ "$SUBMIT" = "true" ]; then
+            args+=(--auto-submit)
+          fi
+          npx -y eas-cli@25.3.0 "${args[@]}" | tee build.json
+          # eas build --json prints a JSON array of builds
+          build_id="$(node -e "const j=require('./build.json'); const b=Array.isArray(j)?j[0]:j; if(!b?.id) process.exit(2); process.stdout.write(b.id)")"
+          echo "build_id=$build_id" >> "$GITHUB_OUTPUT"
+          echo "### EAS build queued" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Profile: \`$PROFILE\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Build id: \`$build_id\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Auto-submit to Play: \`$SUBMIT\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Dashboard: https://expo.dev/projects/29808f3a-229f-4614-99ba-9d48964a883e/builds" >> "$GITHUB_STEP_SUMMARY"

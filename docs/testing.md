@@ -146,20 +146,63 @@ The app is linked to the Expo project `29808f3a-229f-4614-99ba-9d48964a883e` (`e
 - `development`: a dev-client APK for working with Metro;
 - `production`: a signed Android App Bundle (AAB) for Google Play.
 
-To build from GitHub, create an access token at expo.dev (Account settings → Access tokens), add it as the repository secret `EXPO_TOKEN`, then run the **EAS build** workflow from the Actions tab. Locally: `cd apps/mobile && npx eas-cli build --platform android --profile preview`.
+To build from GitHub, add the `EXPO_TOKEN` repository secret (see below), then run the **EAS build** workflow from the Actions tab. Locally or in a cloud agent: `cd apps/mobile && npx eas-cli build --platform android --profile preview`.
 
 Releases for F-Droid are built from source by F-Droid itself, so EAS is a convenience, not a dependency.
 
+## Wire Expo → Play deploys
+
+One-time setup so GitHub Actions / Expo Workflows can build a production AAB and submit it to the Play Console **internal** test track (installs via Play, which works with Android Advanced Protection). The Play Console app for `ca.rtbuddy` already exists.
+
+### 1. Expo access token (CI)
+
+1. Create a token at [expo.dev → Access tokens](https://expo.dev/settings/access-tokens) (a robot user with build + submit is ideal).
+2. In the GitHub repo: **Settings → Secrets and variables → Actions → New repository secret**.
+3. Name: `EXPO_TOKEN`, value: the token.
+
+Cloud agents and local machines can also `export EXPO_TOKEN=…` (or `eas login`) instead of using Actions.
+
+### 2. Google Play service account (submit)
+
+Expo Submit needs a service account JSON that can write to Play. Follow [Expo's guide](https://github.com/expo/fyi/blob/main/creating-google-service-account.md):
+
+1. In Google Cloud: create a service account, download a JSON key, enable the **Google Play Android Developer API**.
+2. In Play Console → **Users and permissions → Invite new users**, invite that service account email. Grant at least: view app information; edit draft apps; release to testing tracks; manage testing tracks / tester lists; manage store presence; release apps (for Play App Signing). Scope the invite to `ca.rtbuddy`.
+3. Upload the JSON to Expo and assign it to `ca.rtbuddy`: Expo project → **Credentials → Android → Application identifier → Google service account key for Expo Submit**, or from `apps/mobile` run `npx eas-cli credentials -p android` and choose the Google Service Account key flow. Do **not** commit the JSON.
+
+After this, non-interactive `eas submit` / `--auto-submit` use the key stored on Expo. No Play key is needed in GitHub secrets.
+
+### 3. Android upload / signing credentials
+
+From `apps/mobile`, let EAS manage the upload keystore (`npx eas-cli credentials -p android`, profile `production`), or supply your own. Prefer **Play App Signing** in Play Console so Google holds the app signing key.
+
+### 4. Play Console testers
+
+In Play Console → **Testing → Internal testing**, add your Google account as a tester (email list or Google Group). Accept the invite on the phone, then install from the Play testing link with Advanced Protection left on.
+
+### 5. Deploy
+
+| Path | How |
+|---|---|
+| GitHub Actions build | Actions → **EAS build** → profile `preview` / `development` / `production` |
+| Build + submit to Play | Actions → **EAS build** → profile `production`, **submit** = true |
+| Submit an existing build | Actions → **EAS submit** → paste the EAS build id |
+| Expo Workflow | `cd apps/mobile && npx eas-cli workflow:run play-internal.yml` (file: `apps/mobile/.eas/workflows/play-internal.yml`) |
+
+`eas.json` → `submit.production` targets the **internal** track with `releaseStatus: completed` so testers can install as soon as Play processes the upload. `changesNotSentForReview: true` keeps incomplete store-listing work from blocking the API upload.
+
+Build dashboard: <https://expo.dev/projects/29808f3a-229f-4614-99ba-9d48964a883e/builds>.
+
 ## First Google Play release (Expo / EAS)
 
-Do this only after a green Android Speedrun run and a successful manual smoke test on your phone. Architecture still prefers GitHub Releases and F-Droid first; Play is the next distribution channel.
+Do this only after a green Android Speedrun run and a successful manual smoke test on a store-signed build. Architecture still prefers GitHub Releases and F-Droid first; Play is the next public distribution channel. Internal testing (above) can start earlier.
 
-1. **Play Console app.** Create the app (or open the existing one) with package name `ca.rtbuddy` (already set in `apps/mobile/app.json`). Complete the dashboard declarations: app access, ads (none), content rating, target audience, News app (no), Data safety (see below), and a privacy policy URL.
+1. **Play Console app.** Package name `ca.rtbuddy` (already set in `apps/mobile/app.json`). Complete the dashboard declarations: app access, ads (none), content rating, target audience, News app (no), Data safety (see below), and a privacy policy URL.
 2. **Privacy / Data safety.** RT Buddy stores evidence on-device, uses the camera and microphone only for capture you start, and on "Timestamp now" / confirmation checks sends SHA-256 fingerprints to public OpenTimestamps calendars over the network. There is no account, analytics, or crash reporting. Publish a short privacy policy that says that, then fill Data safety to match.
 3. **Store listing assets.** Add an adaptive icon and splash under `apps/mobile` (referenced from `app.json`), Play feature graphic, screenshots, short/full description, and contact email. Until icons exist, use a simple placeholder for internal testing only.
-4. **Credentials.** From `apps/mobile`, `npx eas-cli credentials -p android` and let EAS manage the upload key, or supply a Play App Signing key. Keep the keystore backup somewhere safe.
-5. **Build the AAB.** `cd apps/mobile && npx eas-cli build --platform android --profile production` (or the **EAS build** workflow with profile `production`). `autoIncrement` bumps the native version code from EAS.
-6. **Submit to the internal test track.** `npx eas-cli submit --platform android --profile production` uploads a draft/internal release (`eas.json` → `submit.production`). In Play Console, add yourself as an internal tester, install from the testing link, and re-run the smoke path above on a store-signed build.
+4. **Credentials.** Finish the [Wire Expo → Play deploys](#wire-expo--play-deploys) steps (Expo token, Play service account on Expo, upload keystore / Play App Signing).
+5. **Build and submit.** Run **EAS build** with profile `production` and submit enabled (or the Expo `play-internal` workflow). `autoIncrement` bumps the native version code from EAS.
+6. **Install from Play.** Join the internal test on the phone, install from the testing link, and re-run the smoke path on the store-signed build.
 7. **Promote when ready.** Move the release to closed testing, then production, only after internal testers are happy. Before any public release, set `reviewedAt` in `packages/core/rules/` after checking every RTB limit and link against the official pages.
 
 Pre-release checklist: green `pnpm check`, green Android CI, on-device self-test pass, Data safety + privacy policy published, icon/screenshots present, production AAB installed from the internal track.
