@@ -114,14 +114,14 @@ name: capture-and-export
 # Android P+ ignores EXTRA_TITLE ("Save or send…"). On this emulator the chooser
 # often has only Bluetooth and jumps straight to the device picker.
 - extendedWaitUntil:
-    visible: ".*(Bluetooth|Share|Nearby|Save or send|Choose|Copy|Files|Drive|Scanning|Available devices).*"
+    visible: ".*(Bluetooth|Share|Nearby|Save or send|Choose|Copy|Files|Drive|Scanning|Available devices).*" # selector-check: ignore (Android share sheet)
     timeout: 90000
 - takeScreenshot: share-sheet
 - back
 # Leave the Bluetooth device picker if the chooser auto-opened it.
 - runFlow:
     when:
-      visible: ".*(Bluetooth|Choose a device|Available devices).*"
+      visible: ".*(Bluetooth|Choose a device|Available devices).*" # selector-check: ignore (Android Bluetooth picker)
     commands:
       - back
 # shareAsync resolves after the sheet is dismissed; the success notice is near the top.

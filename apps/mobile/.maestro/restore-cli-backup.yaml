@@ -22,10 +22,10 @@ name: restore-cli-backup
       notVisible: "rtb-e2e-backup.zip"
     commands:
       - tapOn:
-          text: "Show roots"
+          text: "Show roots" # selector-check: ignore (Android file picker)
           optional: true
       - tapOn:
-          text: "Downloads"
+          text: "Downloads" # selector-check: ignore (Android file picker)
           optional: true
 - tapOn: "rtb-e2e-backup.zip"
 # Unlocking a desktop-made backup runs scrypt in JavaScript: slow on phones.
