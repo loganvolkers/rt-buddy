@@ -1,0 +1,25 @@
+---
+import { getCollection } from 'astro:content';
+
+interface Props {
+  currentId: string;
+}
+
+const { currentId } = Astro.props;
+const docs = (await getCollection('docs')).sort((a, b) => a.data.order - b.data.order);
+---
+
+<nav class="doc-nav" aria-label="Documentation">
+  <h2>Guides</h2>
+  <ol>
+    {
+      docs.map((doc) => (
+        <li>
+          <a href={`/docs/${doc.id}`} aria-current={doc.id === currentId ? 'page' : undefined}>
+            {doc.data.title}
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</nav>
