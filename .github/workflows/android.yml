@@ -5,9 +5,11 @@ name: Android
 # self-test — on emulators, one flow per job. Firebase Test Lab runs the same
 # APK on real devices.
 #
-# Fast loop for fixing flows (see docs/testing.md, "Iterating on emulator flows"):
-# - The APK is cached by a hash of everything that goes into it, so a push that
-#   changes only flows, e2e scripts, stories or tests skips the ~20 minute build.
+# Fast loop (see docs/testing.md, "Iterating on emulator flows"):
+# - The APK comes from the fastest safe source (.github/actions/build-apk):
+#   unchanged inputs reuse the last APK; JS-only changes swap a new JS bundle into a
+#   cached APK in about a minute; anything else is a Gradle build with Gradle's build
+#   cache and ccache. Pull requests skip R8 (see APK_MODE below).
 # - Run workflow by hand with `flows` (and `apk-run-id` to reuse an earlier
 #   run's APK) to re-run one flow in a few minutes.
 
@@ -20,6 +22,7 @@ on:
       - apps/cli/**
       - pnpm-lock.yaml
       - .github/workflows/android.yml
+      - .github/actions/build-apk/**
       - '!apps/mobile/storybook-tests/**'
       - '!apps/mobile/test/**'
       - '!apps/mobile/**/*.stories.tsx'
@@ -31,6 +34,7 @@ on:
       - packages/core/**
       - pnpm-lock.yaml
       - .github/workflows/android.yml
+      - .github/actions/build-apk/**
       # Nothing in these reaches the APK or the emulator flows.
       - '!apps/mobile/storybook-tests/**'
       - '!apps/mobile/test/**'
@@ -58,9 +62,10 @@ permissions:
   contents: read
 
 env:
-  # arm64 is only for real phones (Firebase Test Lab, which takes main's APK).
-  # PRs and by-hand flow runs build just the emulator's ABI, which is much faster.
-  ABIS: ${{ (github.event_name == 'pull_request' || inputs.flows) && 'x86_64' || 'x86_64,arm64-v8a' }}
+  # Pull requests and by-hand flow runs build a "fast" APK: no R8 (over 5 minutes), no
+  # lint check, no dev client. main and the nightly run build it the way the shipped
+  # app is built (R8 on), so R8 problems are still caught. See apps/mobile/e2e/build-apk.sh.
+  APK_MODE: ${{ (github.event_name == 'pull_request' || inputs.flows) && 'fast' || 'release' }}
 
 jobs:
   plan:
@@ -83,87 +88,38 @@ jobs:
           echo "flows=$flows" | tee -a "$GITHUB_OUTPUT"
 
   build:
+    name: build (emulator APK)
     if: ${{ !inputs.apk-run-id }}
-    runs-on: ubuntu-latest
+    # A bigger runner shortens the native and R8 parts most. Set the ANDROID_BUILD_RUNNER
+    # repository variable to try one (a larger GitHub runner, or a third-party one).
+    runs-on: ${{ vars.ANDROID_BUILD_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      # Everything that goes into the APK. Keep in step with the path filters above:
-      # flows, e2e scripts, stories, tests and docs are left out on purpose.
-      - name: APK cache key
-        id: key
-        env:
-          HASH: >-
-            ${{ hashFiles(
-              'apps/mobile/**',
-              '!apps/mobile/.maestro/**',
-              '!apps/mobile/e2e/**',
-              '!apps/mobile/storybook-tests/**',
-              '!apps/mobile/test/**',
-              '!apps/mobile/**/*.stories.tsx',
-              '!apps/mobile/**/*.md',
-              'packages/core/**',
-              '!packages/core/test/**',
-              '!packages/core/**/*.md',
-              'pnpm-lock.yaml',
-              'package.json',
-              'pnpm-workspace.yaml',
-              '.npmrc'
-            ) }}
-        run: echo "key=apk-v1-${ABIS}-${HASH}" | tee -a "$GITHUB_OUTPUT"
-      - name: Reuse an APK built from the same inputs
-        id: cache
-        uses: actions/cache/restore@v4
+      - uses: ./.github/actions/build-apk
         with:
-          path: out/rt-buddy.apk
-          key: ${{ steps.key.outputs.key }}
-      - uses: pnpm/action-setup@v4
-        if: steps.cache.outputs.cache-hit != 'true'
-      - uses: actions/setup-node@v4
-        if: steps.cache.outputs.cache-hit != 'true'
+          abis: x86_64
+          mode: ${{ env.APK_MODE }}
+          artifact: apk
+          repack: ${{ github.event_name != 'schedule' }}
+          gradle-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+
+  build-phone:
+    name: build (phone APK)
+    # Real phones (Firebase Test Lab, or your own) need arm64. Built beside the emulator's
+    # APK instead of in the same Gradle run, so the emulator flows don't wait for it.
+    if: ${{ !inputs.apk-run-id && github.event_name != 'pull_request' && !inputs.flows }}
+    runs-on: ${{ vars.ANDROID_BUILD_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/build-apk
         with:
-          node-version: 22
-          cache: pnpm
-      - uses: actions/setup-java@v4
-        if: steps.cache.outputs.cache-hit != 'true'
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
-        if: steps.cache.outputs.cache-hit != 'true'
-      - run: pnpm install --frozen-lockfile
-        if: steps.cache.outputs.cache-hit != 'true'
-      - name: Generate the native Android project
-        if: steps.cache.outputs.cache-hit != 'true'
-        working-directory: apps/mobile
-        run: npx expo prebuild --platform android --no-install
-      - name: Build release APK (${{ env.ABIS }})
-        if: steps.cache.outputs.cache-hit != 'true'
-        working-directory: apps/mobile/android
-        run: ./gradlew assembleRelease -PreactNativeArchitectures="$ABIS" --no-daemon
-      - name: Collect APK
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p out
-          cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk out/rt-buddy.apk
-          ls -l out
-      - uses: actions/cache/save@v4
-        if: steps.cache.outputs.cache-hit != 'true'
-        with:
-          path: out/rt-buddy.apk
-          key: ${{ steps.key.outputs.key }}
-      - name: Note where the APK came from
-        run: |
-          if [ "${{ steps.cache.outputs.cache-hit }}" = true ]; then
-            echo "APK reused from cache \`${{ steps.key.outputs.key }}\` (no app changes since it was built). ABIs: $ABIS" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "APK built. ABIs: $ABIS" >> "$GITHUB_STEP_SUMMARY"
-          fi
-      - uses: actions/upload-artifact@v4
-        with:
-          name: apk
-          path: out/rt-buddy.apk
-          retention-days: 14
+          abis: arm64-v8a
+          mode: ${{ env.APK_MODE }}
+          artifact: apk-arm64-v8a
+          repack: ${{ github.event_name != 'schedule' }}
+          gradle-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
   apk-checks:
     name: APK permissions and trackers

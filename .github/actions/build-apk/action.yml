@@ -1,0 +1,249 @@
+name: Build APK
+description: >-
+  Makes the release APK the fastest safe way, and uploads it as an artifact:
+  1. reuse an APK built from exactly the same inputs (flow-only pushes);
+  2. else, if only JS changed, swap a new JS bundle into a cached APK with the same
+     native fingerprint (about a minute; see apps/mobile/e2e/repack-apk.sh);
+  3. else build it with Gradle, using Gradle's build cache and ccache.
+
+inputs:
+  abis:
+    description: ABIs to build, comma-separated
+    required: true
+  mode:
+    description: fast (no R8, for PRs) or release (R8 on, as shipped). See apps/mobile/e2e/build-apk.sh.
+    required: true
+  artifact:
+    description: Name of the artifact to upload the APK as
+    required: true
+  repack:
+    description: Allow step 2. The nightly run turns it off, so a full build is checked every day.
+    default: 'true'
+  gradle-encryption-key:
+    description: Optional. With it, Gradle's configuration cache is turned on and kept between runs.
+    default: ''
+
+outputs:
+  how:
+    description: reused, repacked or built
+    value: ${{ steps.result.outputs.how }}
+
+runs:
+  using: composite
+  steps:
+    - name: Cache keys
+      id: key
+      shell: bash
+      env:
+        ABIS: ${{ inputs.abis }}
+        MODE: ${{ inputs.mode }}
+        # Everything that goes into the APK. Keep in step with android.yml's path filters:
+        # flows, e2e scripts, stories, tests and docs are left out on purpose.
+        INPUTS_HASH: >-
+          ${{ hashFiles(
+            'apps/mobile/**',
+            '!apps/mobile/.maestro/**',
+            '!apps/mobile/e2e/**',
+            '!apps/mobile/storybook-tests/**',
+            '!apps/mobile/test/**',
+            '!apps/mobile/**/*.stories.tsx',
+            '!apps/mobile/**/*.md',
+            'packages/core/**',
+            '!packages/core/test/**',
+            '!packages/core/**/*.md',
+            'pnpm-lock.yaml',
+            'package.json',
+            'pnpm-workspace.yaml',
+            '.npmrc'
+          ) }}
+        LOCK_HASH: ${{ hashFiles('pnpm-lock.yaml') }}
+        # Files the JS can require() that end up in res/ rather than in the bundle.
+        ASSETS_HASH: >-
+          ${{ hashFiles(
+            'apps/mobile/src/**',
+            '!apps/mobile/src/**/*.ts',
+            '!apps/mobile/src/**/*.tsx',
+            'packages/core/src/**',
+            '!packages/core/src/**/*.ts'
+          ) }}
+      run: |
+        scripts=$(cat apps/mobile/e2e/build-apk.sh apps/mobile/e2e/repack-apk.sh apps/mobile/e2e/repack-apk.py | sha256sum | cut -c1-12)
+        tag="${ABIS//,/+}-$MODE-$scripts"
+        {
+          echo "tag=$tag"
+          echo "apk=apk-v2-$tag-$INPUTS_HASH"
+          echo "shell-prefix=apk-shell-v1-$tag-${LOCK_HASH:0:16}-${ASSETS_HASH:0:16}"
+          echo "lock=${LOCK_HASH:0:16}"
+        } | tee -a "$GITHUB_OUTPUT"
+        echo "APK_START=$(date +%s)" >> "$GITHUB_ENV"
+
+    - name: Reuse an APK built from the same inputs
+      id: exact
+      uses: actions/cache/restore@v4
+      with:
+        path: out/rt-buddy.apk
+        key: ${{ steps.key.outputs.apk }}
+
+    - uses: pnpm/action-setup@v4
+      if: steps.exact.outputs.cache-hit != 'true'
+    - uses: actions/setup-node@v4
+      if: steps.exact.outputs.cache-hit != 'true'
+      with:
+        node-version: 22
+        cache: pnpm
+    - name: Install dependencies
+      if: steps.exact.outputs.cache-hit != 'true'
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    - name: Native fingerprint
+      id: fp
+      if: steps.exact.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        fp=$(node apps/mobile/e2e/native-fingerprint.mjs)
+        echo "fingerprint=$fp" >> "$GITHUB_OUTPUT"
+        echo "shell=${{ steps.key.outputs.shell-prefix }}-$fp" | tee -a "$GITHUB_OUTPUT"
+
+    # --- Step 2: only JS changed --------------------------------------------------------
+    - name: Find a cached APK with the same native part
+      id: shell
+      if: steps.exact.outputs.cache-hit != 'true' && inputs.repack == 'true'
+      uses: actions/cache/restore@v4
+      with:
+        path: out/shell
+        key: ${{ steps.fp.outputs.shell }}
+    - name: Restore Metro's cache
+      if: steps.shell.outputs.cache-hit == 'true'
+      uses: actions/cache/restore@v4
+      with:
+        path: /tmp/metro-cache
+        key: metro-v1-${{ steps.key.outputs.lock }}-${{ github.run_id }}
+        restore-keys: metro-v1-${{ steps.key.outputs.lock }}-
+    - name: Swap the new JS bundle into it
+      id: repack
+      if: steps.shell.outputs.cache-hit == 'true'
+      shell: bash
+      run: |
+        set +e
+        bash apps/mobile/e2e/repack-apk.sh out/shell out/rt-buddy.apk
+        status=$?
+        set -e
+        if [ $status -eq 0 ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+        elif [ $status -ne 3 ]; then exit $status; fi
+    - name: Save Metro's cache
+      if: steps.repack.outputs.ok == 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: /tmp/metro-cache
+        key: metro-v1-${{ steps.key.outputs.lock }}-${{ github.run_id }}
+
+    # --- Step 3: full build -------------------------------------------------------------
+    - uses: actions/setup-java@v4
+      if: steps.exact.outputs.cache-hit != 'true' && steps.repack.outputs.ok != 'true'
+      with:
+        distribution: temurin
+        java-version: 17
+    - uses: gradle/actions/setup-gradle@v4
+      if: steps.exact.outputs.cache-hit != 'true' && steps.repack.outputs.ok != 'true'
+      with:
+        # Without a key, setup-gradle does not keep the configuration cache.
+        cache-encryption-key: ${{ inputs.gradle-encryption-key }}
+    - name: Gradle settings for CI
+      if: steps.exact.outputs.cache-hit != 'true' && steps.repack.outputs.ok != 'true'
+      shell: bash
+      env:
+        CONFIGURATION_CACHE: ${{ inputs.gradle-encryption-key != '' }}
+      run: |
+        # The user's gradle.properties wins over the project's (made by expo prebuild).
+        mkdir -p ~/.gradle
+        cat >> ~/.gradle/gradle.properties <<'EOF'
+        # Reuse task outputs (Kotlin, Java, resources, dex) from earlier runs. setup-gradle
+        # keeps the cache; main writes it, pull requests read it.
+        org.gradle.caching=true
+        # The template's 2 GB heap makes R8 crawl. The 2-CPU runner has 8 GB in all, and
+        # the Kotlin daemon is a second JVM.
+        org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8
+        kotlin.daemon.jvmargs=-Xmx1536m
+        EOF
+        if [ "$CONFIGURATION_CACHE" = true ]; then
+          cat >> ~/.gradle/gradle.properties <<'EOF'
+        org.gradle.configuration-cache=true
+        # Expo's build scripts run node while configuring; report that, don't fail on it.
+        org.gradle.configuration-cache.problems=warn
+        org.gradle.configuration-cache.max-problems=10000
+        EOF
+        fi
+        cat ~/.gradle/gradle.properties
+    - name: Install ccache
+      if: steps.exact.outputs.cache-hit != 'true' && steps.repack.outputs.ok != 'true'
+      shell: bash
+      run: |
+        sudo apt-get install -y -qq --no-install-recommends ccache >/dev/null \
+          || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ccache >/dev/null; }
+        ccache --version | head -1
+        echo "CCACHE_DIR=$HOME/.ccache" >> "$GITHUB_ENV"
+        echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
+    - name: Restore ccache
+      if: steps.exact.outputs.cache-hit != 'true' && steps.repack.outputs.ok != 'true'
+      uses: actions/cache/restore@v4
+      with:
+        path: ~/.ccache
+        key: ccache-v1-${{ steps.fp.outputs.fingerprint }}-${{ steps.key.outputs.tag }}
+        restore-keys: |
+          ccache-v1-${{ steps.fp.outputs.fingerprint }}-
+          ccache-v1-
+    - name: Build with Gradle (${{ inputs.mode }}, ${{ inputs.abis }})
+      id: build
+      if: steps.exact.outputs.cache-hit != 'true' && steps.repack.outputs.ok != 'true'
+      shell: bash
+      env:
+        ABIS: ${{ inputs.abis }}
+        APK_MODE: ${{ inputs.mode }}
+        NATIVE_FINGERPRINT: ${{ steps.fp.outputs.fingerprint }}
+      run: |
+        rm -rf out/shell
+        bash apps/mobile/e2e/build-apk.sh out/shell
+        cp out/shell/rt-buddy.apk out/rt-buddy.apk
+    - name: Save ccache
+      if: steps.build.outcome == 'success'
+      uses: actions/cache/save@v4
+      with:
+        path: ~/.ccache
+        key: ccache-v1-${{ steps.fp.outputs.fingerprint }}-${{ steps.key.outputs.tag }}
+    - name: Save the APK for JS-only changes
+      if: steps.build.outcome == 'success'
+      uses: actions/cache/save@v4
+      with:
+        path: out/shell
+        key: ${{ steps.fp.outputs.shell }}
+
+    - name: Save the APK for unchanged inputs
+      if: steps.exact.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: out/rt-buddy.apk
+        key: ${{ steps.key.outputs.apk }}
+
+    - name: Note how the APK was made
+      id: result
+      shell: bash
+      env:
+        EXACT: ${{ steps.exact.outputs.cache-hit }}
+        REPACKED: ${{ steps.repack.outputs.ok }}
+        ABIS: ${{ inputs.abis }}
+        MODE: ${{ inputs.mode }}
+      run: |
+        if [ "$EXACT" = true ]; then how=reused; what="reused from cache (no app changes since it was built)"
+        elif [ "$REPACKED" = true ]; then how=repacked; what="repacked: only JS changed, so a new JS bundle was swapped into a cached APK with the same native fingerprint"
+        else how=built; what="built with Gradle"; fi
+        echo "how=$how" >> "$GITHUB_OUTPUT"
+        took=$(( $(date +%s) - APK_START ))
+        echo "APK ($ABIS, $MODE) $what in $((took / 60)) m $((took % 60)) s." | tee -a "$GITHUB_STEP_SUMMARY"
+        ls -l out/rt-buddy.apk
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact }}
+        path: out/rt-buddy.apk
+        retention-days: 14

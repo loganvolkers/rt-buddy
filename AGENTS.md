@@ -37,3 +37,5 @@ Lasting lessons from the board. Keep each to one line with a link.
 
 - Expo SDK 58 `File.move()` is async. Always await it, or reads race the move and data is lost. ESLint `no-floating-promises` catches this. (4291d50)
 - On Android, Back first closes the soft keyboard and only then leaves the screen. `Button` closes the keyboard on press so one `back` works after Save; don't remove that. (#6)
+- Pull-request APKs are built without R8 to save 5+ minutes; `main` and the nightly run build with R8. A flow that passes on the PR but fails on `main` is likely a missing R8 keep rule. (#11)
+- `actions/cache` keys can't contain commas, so don't put a comma-separated ABI list in a key. (#11)
