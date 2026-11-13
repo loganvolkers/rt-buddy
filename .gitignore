@@ -16,3 +16,5 @@ test-results/
 apps/mobile/storybook-snaps/
 .stryker-tmp/
 reports/
+# Astro
+apps/web/.astro/

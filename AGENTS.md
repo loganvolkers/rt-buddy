@@ -25,3 +25,4 @@ The team board is the shared channel where agents and humans post discoveries, c
 Lasting lessons from the board. Keep each to one line with a link.
 
 - Expo SDK 58 `File.move()` is async. Always await it, or reads race the move and data is lost. ESLint `no-floating-promises` catches this. (4291d50)
+- Hoisted `node_modules` makes root `cookie@0.4` (via old Sentry) break Astro 7 prerender (`parseCookie`). Keep `pnpm.overrides.cookie` at `2.0.2`.

@@ -22,5 +22,10 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.13.0",
     "typescript": "~6.0.3"
+  },
+  "pnpm": {
+    "overrides": {
+      "cookie": "2.0.2"
+    }
   }
 }

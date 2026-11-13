@@ -1,0 +1,69 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Download"
+  description="Download RT Buddy for Android or install the command-line tool. Free, open source, and local-first."
+  path="/download"
+>
+  <div class="page-hero wrap">
+    <h1>Download</h1>
+    <p>
+      RT Buddy is free and open source. The Android app is in preview; the command-line tool is ready
+      for packaging evidence on a computer.
+    </p>
+  </div>
+
+  <section class="section section--tight wrap">
+    <div class="download-grid">
+      <article class="download-card">
+        <h2>Android</h2>
+        <p>
+          Preview builds for your own phone. A Google Play listing is not published yet; use an EAS
+          preview APK or a GitHub Actions artifact while Milestone 1 wraps up.
+        </p>
+        <p class="meta">Package name: <code>ca.rtbuddy</code></p>
+        <div class="btn-row">
+          <a
+            class="btn btn--primary"
+            href="https://github.com/loganvolkers/rt-buddy/actions/workflows/android.yml"
+            rel="noopener noreferrer">CI APK artifacts</a
+          >
+          <a class="btn btn--ghost" href="/docs/getting-started">Install guide</a>
+        </div>
+      </article>
+
+      <article class="download-card">
+        <h2>Command line</h2>
+        <p>
+          The <code>rtb</code> tool builds the same evidence packages on macOS, Linux, or Windows
+          (via Node.js 22+). Best when you already have files in a folder.
+        </p>
+        <p class="meta">Requires Node.js 22+ and pnpm 10.</p>
+        <div class="btn-row">
+          <a
+            class="btn btn--primary"
+            href="https://github.com/loganvolkers/rt-buddy"
+            rel="noopener noreferrer">Get the source</a
+          >
+          <a class="btn btn--ghost" href="/docs/cli">CLI docs</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="section wrap">
+    <h2 class="section__title">From source</h2>
+    <p class="section__support">
+      Clone the repository, install dependencies, and build the CLI or run the Expo Android app.
+    </p>
+    <div class="prose">
+      <pre><code>git clone https://github.com/loganvolkers/rt-buddy.git
+cd rt-buddy
+pnpm install
+pnpm --filter @rt-buddy/cli build
+alias rtb="node $PWD/apps/cli/dist/rtb.cjs"</code></pre>
+    </div>
+  </section>
+</BaseLayout>

@@ -135,8 +135,10 @@ Every exported package has a `verification/` folder and a `Verification-Appendix
 | `packages/core/rules/` | The RTB rules as versioned JSON (size limits, file naming, required details, official links). |
 | `apps/cli` | The `rtb` command-line tool. Later it will also host a local MCP server. |
 | `apps/mobile` | The Expo Android app. |
+| `apps/web` | Public Astro site (docs and download links) for [rtbuddy.ca](https://rtbuddy.ca). |
 | `docs/case-folder-format.md` | The open case folder and package formats. |
 | `docs/architecture.md` | Design decisions, library spikes, and plans for later milestones. |
+| `docs/hosting.md` | Where to host `apps/web` (Cloudflare Pages recommended). |
 | `AGENTS.md`, `docs/agent-collaboration.md` | Instructions for coding agents, and the team board they use to share discoveries and claims. |
 
 ## Development
