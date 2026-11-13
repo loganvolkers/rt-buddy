@@ -1,19 +1,29 @@
 # Dismiss the soft keyboard without sending Android Back (which leaves the screen
-# when the keyboard is already down). Tap a non-editable heading on the current form.
+# when the keyboard is already down). Tap non-editable help near the focused field.
 appId: ca.rtbuddy
 ---
 - runFlow:
     when:
-      visible: "Write down what happened.*"
+      visible: "Write it down soon.*"
     commands:
-      - tapOn: "Write down what happened.*"
+      - tapOn: "Write it down soon.*"
 - runFlow:
     when:
-      visible: "Becomes part of the file name.*"
+      visible: ".*becomes part of the file name.*"
     commands:
-      - tapOn: "Becomes part of the file name.*"
+      - tapOn: ".*becomes part of the file name.*"
 - runFlow:
     when:
-      visible: "The RTB asks for time codes.*"
+      visible: "What will someone see or hear.*"
     commands:
-      - tapOn: "The RTB asks for time codes.*"
+      - tapOn: "What will someone see or hear.*"
+- runFlow:
+    when:
+      visible: "How does this help your side.*"
+    commands:
+      - tapOn: "How does this help your side.*"
+- runFlow:
+    when:
+      visible: "The RTB asks for the times of the important parts.*"
+    commands:
+      - tapOn: "The RTB asks for the times of the important parts.*"

@@ -1,0 +1,8 @@
+# Leave the Item screen after Save. Button presses dismiss the keyboard, so one
+# Android Back navigates away. Blur first in case a field is still focused.
+appId: ca.rtbuddy
+---
+- runFlow: blur-fields.yaml
+- waitForAnimationToEnd:
+    timeout: 5000
+- back

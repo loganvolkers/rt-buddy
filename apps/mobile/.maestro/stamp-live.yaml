@@ -16,6 +16,15 @@ tags:
 - tapOn:
     id: field-note
 - inputText: "Live timestamp check."
+# Fill significance so the case next-step is "Timestamp now" (near the top),
+# not "Finish item" with Timestamp buried as a secondary action.
+- runFlow: subflows/blur-fields.yaml
+- scrollUntilVisible:
+    element:
+      id: field-why-it-matters
+- tapOn:
+    id: field-why-it-matters
+- inputText: "Confirms the stamp path works on this phone."
 - runFlow: subflows/blur-fields.yaml
 - tapOn:
     id: button-save-note
@@ -26,10 +35,13 @@ tags:
 - scrollUntilVisible:
     element:
       id: button-timestamp-now
+    direction: UP
 - tapOn:
     id: button-timestamp-now
-- extendedWaitUntil:
-    visible: "Timestamped 1 item.*"
+# Success notice sits near the top; scroll up if the list moved during the wait.
+- scrollUntilVisible:
+    element: "Timestamped 1 item.*"
+    direction: UP
     timeout: 90000
 - scrollUntilVisible:
     element: ".*Timestamp pending.*"
