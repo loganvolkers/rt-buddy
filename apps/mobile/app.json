@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "RT Buddy",
-    "slug": "rt-buddy",
+    "slug": "rtbuddy",
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
@@ -14,7 +14,8 @@
       "softwareKeyboardLayoutMode": "resize",
       "permissions": [
         "android.permission.CAMERA",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
       ],
       "blockedPermissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
@@ -62,6 +63,7 @@
       "eas": {
         "projectId": "29808f3a-229f-4614-99ba-9d48964a883e"
       }
-    }
+    },
+    "owner": "logvols-team"
   }
 }
