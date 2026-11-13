@@ -12,7 +12,8 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "rtb": "node apps/cli/dist/rtb.cjs",
     "lint": "eslint .",
-    "check": "pnpm -r typecheck && pnpm lint && pnpm -r test"
+    "check:flows": "node scripts/check-flow-selectors.mjs",
+    "check": "pnpm check:flows && pnpm -r typecheck && pnpm lint && pnpm -r test"
   },
   "devDependencies": {
     "@babel/core": "7.29.13",

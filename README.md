@@ -147,7 +147,7 @@ Every exported package has a `verification/` folder and a `Verification-Appendix
 pnpm check
 ```
 
-That runs typecheck, lint, and all package tests. See [docs/testing.md](docs/testing.md) for every test layer (unit, property-based, black-box CLI, screen tests, Storybook screenshots, Android emulator, Firebase Test Lab, nightly live checks), how to install a preview build on your phone, and the first Google Play / EAS release path.
+That runs typecheck, lint, all package tests, and a check that the emulator flows still match the app's text. See [docs/testing.md](docs/testing.md) for every test layer (unit, property-based, black-box CLI, screen tests, Storybook screenshots, Android emulator, Firebase Test Lab, nightly live checks), how to install a preview build on your phone, and the first Google Play / EAS release path.
 
 The core tests check our OpenTimestamps proofs byte for byte against the reference JavaScript library, and that the official EAS SDK verifies our signatures. The CLI test runs the real `rtb` binary on photos and a video made with ffmpeg, against a local stand-in for the OpenTimestamps calendars, and then runs the package's own `verify-eas.mjs`.
 
