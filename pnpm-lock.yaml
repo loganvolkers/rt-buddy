@@ -181,11 +181,11 @@ importers:
   apps/web:
     dependencies:
       astro:
-        specifier: ^7.4.11
+        specifier: 7.4.11
         version: 7.4.11(@types/node@24.10.1)(esbuild@0.28.2)(terser@5.51.2)(yaml@2.9.1)
     devDependencies:
       '@astrojs/check':
-        specifier: ^0.9.8
+        specifier: 0.9.12
         version: 0.9.12(prettier@3.10.1)(typescript@6.0.3)
       typescript:
         specifier: ~6.0.3
