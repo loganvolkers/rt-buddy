@@ -178,9 +178,23 @@ runs:
     - name: Install ccache
       if: steps.exact.outputs.cache-hit != 'true' && steps.repack.outputs.ok != 'true'
       shell: bash
+      env:
+        CCACHE_VERSION: 4.12.1
+        # sha256 of the official release archives (the project publishes none to compare with).
+        CCACHE_SHA256_X64: 742e6a6e17c0a060046874eece2949b221c228e1119698a4c6e0b096cbc87152
+        CCACHE_SHA256_ARM64: 05d349e8f14aebecce13102e803a441b7466b91c01b943bb744ad1db754434e0
       run: |
-        sudo apt-get install -y -qq --no-install-recommends ccache >/dev/null \
-          || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ccache >/dev/null; }
+        # The release binary takes a second or two; apt needs an index update (~30 s).
+        case "$RUNNER_ARCH" in X64) arch=x86_64 sha=$CCACHE_SHA256_X64 ;; ARM64) arch=aarch64 sha=$CCACHE_SHA256_ARM64 ;; *) arch= ;; esac
+        tarball="$RUNNER_TEMP/ccache.tar.xz"
+        if [ -n "$arch" ] \
+          && curl -fsSL -o "$tarball" "https://github.com/ccache/ccache/releases/download/v$CCACHE_VERSION/ccache-$CCACHE_VERSION-linux-$arch.tar.xz" \
+          && echo "$sha  $tarball" | sha256sum -c --quiet; then
+          sudo tar -xJf "$tarball" -C /usr/local/bin --strip-components=1 "ccache-$CCACHE_VERSION-linux-$arch/ccache"
+        else
+          echo "::warning::Could not get the ccache release binary; installing it with apt"
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ccache >/dev/null
+        fi
         ccache --version | head -1
         echo "CCACHE_DIR=$HOME/.ccache" >> "$GITHUB_ENV"
         echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
