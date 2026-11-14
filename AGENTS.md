@@ -38,3 +38,7 @@ Lasting lessons from the board. Keep each to one line with a link.
 - Expo SDK 58 `File.move()` is async. Always await it, or reads race the move and data is lost. ESLint `no-floating-promises` catches this. (4291d50)
 - On Android, Back first closes the soft keyboard and only then leaves the screen. `Button` closes the keyboard on press so one `back` works after Save; don't remove that. (#6)
 - Hoisted `node_modules` makes root `cookie@0.4` (via old Sentry) break Astro 7 prerender (`parseCookie`). Keep `pnpm.overrides.cookie` at `2.0.2`.
+- `expo-sharing` copies files shared *into* the app as plaintext into `cacheDir/expo-sharing` and keeps them up to 24 hours. Import, then call `clearSharedPayloads()` at once. Its `useIncomingShare` throws on web (Storybook), so use `useShareInbox` from `apps/mobile/src/share-inbox.ts`. (#15)
+- Don't use `expo-notifications`: it brings in Firebase Messaging, a proprietary Google library, which breaks the F-Droid / no-proprietary-dependencies goal. Reminders are in-app. (#15)
+- Current tzdata has no autumn 2026 clock change for `America/Vancouver` (still UTC−7 in November), so tests that print local times should use `timeZone: 'UTC'`. (#15)
+- Letter wording from TRAC (`packages/core/templates/`) is TRAC's, not MIT. Keep it verbatim and record any change in `source.changes` (see `NOTICE.md`). (#15)

@@ -2,7 +2,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
-import { createCase } from '@rt-buddy/core';
+import { STAGE_LABEL, createCase, dueReminders } from '@rt-buddy/core';
 import type { RootStack } from '../App';
 import { itemReady, plural, relativeDay } from '../format';
 import { caseRoot, newCaseId, useCases, useVault } from '../state';
@@ -68,15 +68,21 @@ export function CasesScreen({ navigation }: NativeStackScreenProps<RootStack, 'C
         <Text style={{ flex: 1, fontSize: 15, lineHeight: 20, color: c.ok, fontWeight: '600' }}>Everything stays on this phone.</Text>
       </View>
 
+      <Card tone="accent">
+        <Heading glyph="🛠️">Problem with your rental?</Heading>
+        <Body>Start here, at the first sign of trouble. Take photos, tell your landlord in writing with a TRAC template letter, and keep every reply.</Body>
+        <Button label="Something's wrong" hint="Start a new problem with your landlord" onPress={() => navigation.navigate('NewIssue')} />
+      </Card>
+
       <Heading>Your cases</Heading>
       {cases === null ? <Busy label="Loading cases…" /> : null}
 
       {cases?.length === 0 ? (
-        <Card tone="accent">
+        <Card>
           <Heading glyph="📂">No cases yet</Heading>
           <Body>A case holds the evidence for one problem, like a broken heater or a lost deposit.</Body>
           <HowItWorks />
-          <Button label="Start a new case" onPress={() => navigation.navigate('NewCase')} />
+          <Button kind="secondary" label="Start a new case" hint="If you already have an RTB dispute" onPress={() => navigation.navigate('NewCase')} />
         </Card>
       ) : null}
 
@@ -85,6 +91,7 @@ export function CasesScreen({ navigation }: NativeStackScreenProps<RootStack, 'C
           {cases.map(({ id, manifest }) => {
             const total = manifest.items.length;
             const ready = manifest.items.filter(itemReady).length;
+            const due = dueReminders(manifest).length;
             return (
               <Card key={id} label={`Open case ${manifest.title}`} onPress={() => navigation.navigate('Case', { id })}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -94,8 +101,10 @@ export function CasesScreen({ navigation }: NativeStackScreenProps<RootStack, 'C
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontSize: 19, lineHeight: 24, fontWeight: '700', color: c.fg }}>{manifest.title}</Text>
                     <Body muted small>
+                      {manifest.issue ? `${STAGE_LABEL[manifest.issue.stage]} · ` : ''}
                       {plural(total, 'item')} · updated {relativeDay(manifest.updatedAt, manifest.timeZone)}
                     </Body>
+                    {due ? <Body bold>⏰ Check in with your landlord today</Body> : null}
                   </View>
                   <Text aria-hidden style={{ fontSize: 26, color: c.muted }}>
                     ›

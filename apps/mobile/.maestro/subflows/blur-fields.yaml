@@ -27,3 +27,13 @@ appId: ca.rtbuddy
       visible: "The RTB asks for the times of the important parts.*"
     commands:
       - tapOn: "The RTB asks for the times of the important parts.*"
+- runFlow:
+    when:
+      visible: "A few words, for example.*"
+    commands:
+      - tapOn: "A few words, for example.*"
+- runFlow:
+    when:
+      visible: "Year-month-day and time.*"
+    commands:
+      - tapOn: "Year-month-day and time.*"

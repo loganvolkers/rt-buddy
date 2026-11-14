@@ -1,0 +1,54 @@
+appId: ca.rtbuddy
+name: problem-and-reply
+---
+# Start from "Something's wrong" (the default problem type is a repair), then
+# log the landlord's reply as a message and see it in the timeline.
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow: subflows/dismiss-system-dialogs.yaml
+- tapOn:
+    id: button-something-s-wrong
+- extendedWaitUntil:
+    visible: "What kind of problem is it\\?"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: field-name-for-this-problem
+- tapOn:
+    id: field-name-for-this-problem
+- inputText: "Bathroom sink leaking"
+- runFlow: subflows/blur-fields.yaml
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: button-start
+- extendedWaitUntil:
+    visible: "Tell your landlord in writing"
+    timeout: 30000
+
+# The landlord's reply, pasted in as a message.
+- scrollUntilVisible:
+    element:
+      id: button-log-a-message
+- tapOn:
+    id: button-log-a-message
+- scrollUntilVisible:
+    element:
+      id: field-message
+- tapOn:
+    id: field-message
+- inputText: "I will send a plumber next week."
+- runFlow: subflows/blur-fields.yaml
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: button-save-message
+- extendedWaitUntil:
+    visible: "Evidence #1"
+    timeout: 30000
+- runFlow: subflows/leave-item.yaml
+- scrollUntilVisible:
+    element: ".*From landlord"
+    timeout: 30000

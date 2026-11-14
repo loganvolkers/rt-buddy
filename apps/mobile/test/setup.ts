@@ -5,7 +5,28 @@ if (!(globalThis as { crypto?: Crypto }).crypto?.getRandomValues) {
   Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true });
 }
 
-jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(async () => {}), isAvailableAsync: jest.fn(async () => true) }));
+// Incoming shares: tests put payloads in `__incoming` before rendering the app.
+jest.mock('expo-sharing', () => {
+  const incoming = { payloads: [] as unknown[], resolved: [] as unknown[] };
+  const clearSharedPayloads = jest.fn(() => {
+    incoming.payloads = [];
+    incoming.resolved = [];
+  });
+  return {
+    shareAsync: jest.fn(async () => {}),
+    isAvailableAsync: jest.fn(async () => true),
+    clearSharedPayloads,
+    __incoming: incoming,
+    useIncomingShare: () => ({
+      sharedPayloads: incoming.payloads,
+      resolvedSharedPayloads: incoming.resolved,
+      isResolving: false,
+      error: null,
+      clearSharedPayloads,
+      refreshSharePayloads: () => {},
+    }),
+  };
+});
 jest.mock('expo-image-picker', () => ({
   requestCameraPermissionsAsync: jest.fn(async () => ({ granted: true })),
   launchCameraAsync: jest.fn(),

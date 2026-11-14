@@ -1,6 +1,21 @@
 # Proposal: start with RT Buddy, log every message, escalate only if needed
 
-Status: **proposal, not built.** Research done 2026-11-14. Templates: [correspondence-templates.md](correspondence-templates.md).
+Status: **phase 1 built** (2026-11-14, branch `claude/landlord-correspondence-logging-tpqxia`). Research done 2026-11-14. Letters: [correspondence-templates.md](correspondence-templates.md).
+
+## What phase 1 built, and what changed from this proposal
+
+- **Something's wrong** on the home screen starts a case from a problem (`issue` in `case.json`). The case screen shows the stage and the one next step.
+- **Letters are TRAC's.** Where TRAC has a template letter, RT Buddy uses TRAC's wording with attribution (`packages/core/templates/`, see `NOTICE.md`). RT Buddy wrote only the steps TRAC has no template for. Written permission from TRAC is still to be requested.
+- **Sending:** email (`mailto:`), text (`smsto:`), the share sheet, or a PDF to print. A signed copy is saved first (`draft-sent`), and the case then asks "did it go out?" and accepts a screenshot as proof. Email with photo attachments (a native module) is still to do.
+- **Receiving:** a share target through `expo-sharing` (text, images, video, audio, PDF, `.eml`, zip). Imports go straight into the vault, then `clearSharedPayloads()` runs.
+- **Log a message** and **Log a phone call**, including counting calls to the emergency contact (s. 33).
+- **Formal notices** offer only the delivery methods the Act allows and show the deemed-receipt date (rules 2026.2 `service`).
+- **Correspondence log** in the evidence package (`00-Correspondence-Log.pdf/.html`).
+- **Reminders are in the app, not notifications.** `expo-notifications` would add Google's proprietary Firebase Messaging library and new permissions, against the F-Droid and no-proprietary-dependencies goal. Due check-ins show on the case list and the case. A small `AlarmManager` module is the option if notifications are needed later.
+- **Corrections from checking the sources:**
+  - The dispute resolution package (RTA s. 89(1)) can be served only by hand (to the landlord or their agent), by registered mail, or by email to an address for service. It can't go by ordinary mail, the door or the mailbox.
+  - The facts below that were marked "from memory" (s. 90 deemed receipt; s. 29, s. 33 and s. 38 wording; the respondent's 7-day evidence deadline) were checked against BC Laws and gov.bc.ca on 2026-11-14 and are correct.
+- **Not yet:** app shortcuts, the text-selection menu, `.eml` and WhatsApp parsing, SMS Backup & Restore import, OCR (phases 2 and 3 below).
 
 ## Goal
 
@@ -135,7 +150,7 @@ Each stage has a template and a reminder. The tenant can skip a stage, go back, 
 
 **Default check-in reminders are prompts, not legal deadlines.** Suggested starting values the tenant can change: emergency, same day; essential service out (heat, hot water, fridge, toilet), 2 days; ordinary repair, 7 days. Every screen that shows a reminder should say "The law says 'reasonable time'. TRAC can help you decide what's reasonable for your problem."
 
-Reminders use `expo-notifications` **local** notifications. They need no server and no push token. They add `POST_NOTIFICATIONS` (Android 13+, asked for when the first reminder is set). Check whether the module needs `VIBRATE`, which is currently in `blockedPermissions`.
+~~Reminders use `expo-notifications` local notifications.~~ Built differently: reminders show in the app, because `expo-notifications` brings in Firebase Messaging (see the top of this document).
 
 ## Screens
 
@@ -177,7 +192,7 @@ correspondence?: {
 
 The message text goes in the **evidence file itself** (`originals/<id>/message.txt` or the shared file). Then it's hashed, signed and stamped like everything else. The signed `description` stays `title — description`, so the EAS schema doesn't change.
 
-**Rules and templates as data**, following "Procedure, not advice": add a `service` section to `packages/core/rules/bc-rtb.<next>.json` (methods and deemed-receipt days), and put templates in `packages/core/templates/bc-rtb-letters.<version>.json`, each with `id`, `version`, `reviewedAt: null`, sources, channel variants and placeholders. Core renders them. The UI never hard-codes legal wording.
+**Rules and templates as data**, following "Procedure, not advice": add a `service` section to `packages/core/rules/bc-rtb.<next>.json` (methods and deemed-receipt days), and put templates in `packages/core/templates/bc-letters.<version>.json`, each with `id`, `version`, `reviewedAt: null`, sources, channel variants and placeholders. Core renders them. The UI never hard-codes legal wording.
 
 **Package:** add `00-Correspondence-Log.pdf|.html` beside the RTB-43 summary. It's a numbered, chronological table (date, direction, channel, summary, evidence number), like the OFW or TalkingParents report, and each message stays its own numbered evidence file.
 

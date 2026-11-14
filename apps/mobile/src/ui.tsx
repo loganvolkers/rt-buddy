@@ -511,3 +511,74 @@ export function PhotoPreview({ uri, label }: { uri: string; label: string }) {
     </>
   );
 }
+
+/**
+ * Pick one of a few options: large rounded chips that read as radio buttons.
+ * Test ids are `button-<label>` so the emulator flows can tap them.
+ */
+export function Choices<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { value: T; label: string; glyph?: string }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  const c = useColors();
+  return (
+    <View style={{ marginBottom: 16, gap: 6 }}>
+      <Text style={[styles.label, { color: c.fg }]}>{label}</Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {options.map((o) => {
+          const on = o.value === value;
+          return (
+            <Pressable
+              key={o.value}
+              testID={`button-${slugId(o.label)}`}
+              accessibilityRole="radio"
+              accessibilityLabel={o.label}
+              aria-checked={on}
+              onPress={() => {
+                Keyboard.dismiss();
+                onChange(o.value);
+              }}
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                minHeight: 44,
+                paddingHorizontal: 14,
+                borderRadius: 999,
+                borderWidth: 2,
+                borderColor: on ? c.accent : c.line,
+                backgroundColor: on ? c.accentSoft : c.card,
+                opacity: pressed ? 0.8 : 1,
+              })}
+            >
+              {o.glyph ? <Glyph size={18}>{o.glyph}</Glyph> : null}
+              <Text style={{ fontSize: 16, fontWeight: on ? '800' : '600', color: on ? c.accent : c.fg }}>
+                {on ? '✓ ' : ''}
+                {o.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** Text the person may want to read closely or copy, such as a letter preview. */
+export function Preview({ children, label }: { children: string; label: string }) {
+  const c = useColors();
+  return (
+    <View accessible accessibilityLabel={`${label}: ${children}`} style={[styles.card, { backgroundColor: c.card, borderColor: c.line }]}>
+      <Text selectable style={{ fontSize: 15, lineHeight: 22, color: c.fg }}>
+        {children}
+      </Text>
+    </View>
+  );
+}

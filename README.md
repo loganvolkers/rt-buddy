@@ -10,6 +10,13 @@ It is free, open source (MIT), and **local-first**: no accounts, no servers, no 
 
 ## What it does
 
+**Start at the first sign of trouble.** Tap *Something's wrong*, pick the kind of problem, and RT Buddy walks you through it:
+
+- take photos and notes right away;
+- tell your landlord in writing, using the [Tenant Resource & Advisory Centre (TRAC)](https://tenants.bc.ca/resources/template-letters/) template letters, filled in from your case. Send them from your own email or messaging app, or print them;
+- log every reply, text, email and phone call. Share a message, screenshot or PDF straight to RT Buddy from Gmail, Messages or WhatsApp;
+- follow up, give a final notice by a delivery method the Residential Tenancy Act allows, and only then, if it is still not fixed, apply to the RTB. Your correspondence log goes into the evidence package.
+
 For each piece of evidence (photo, video, audio, screenshot, document or written note), RT Buddy:
 
 1. **Copies the original** into the case and computes its **SHA-256 fingerprint**.
@@ -37,6 +44,10 @@ RT Buddy never logs in to the RTB and never submits anything. You upload the fil
 | Dispute access code | **Never.** Stored encrypted; never exported in a package. |
 | Signing key | **Never**, except inside a backup you create, sealed with your backup passphrase. |
 | SHA-256 fingerprints | **Yes, when you tap "Timestamp now"** (or run `rtb stamp` / `rtb upgrade`). They go to public OpenTimestamps calendar servers. A random value is mixed in first, so the calendar does not even see the file's own fingerprint. A fingerprint reveals nothing about a file's contents. |
+| Tenancy details (your name, your landlord's name and addresses) | Only inside a letter you choose to send. Stored encrypted. Never in an evidence package unless you wrote them in a message. |
+| Messages to your landlord | Only through your own email, text or chat app, when you send them there. RT Buddy keeps a signed copy and never sends anything itself. |
+| Things you share into RT Buddy | Android hands RT Buddy a temporary copy. RT Buddy moves it into the encrypted vault and deletes the copy straight away. |
+| Reminders | Shown inside the app. No notifications service, no server. |
 | AI models (later milestone) | Downloaded only if you ask. Never uploads anything. |
 
 That is the complete list of network calls. There is no telemetry, crash reporting or update check.

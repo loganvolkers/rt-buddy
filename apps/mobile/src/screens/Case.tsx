@@ -4,11 +4,12 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { Fragment, useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
-import { type CaseManifest, type EvidenceItem, itemStampStatus, stampCase, upgradeCase } from '@rt-buddy/core';
+import { type CaseManifest, DIRECTION_LABEL, type EvidenceItem, itemStampStatus, stampCase, upgradeCase } from '@rt-buddy/core';
 import type { RootStack } from '../App';
 import { type NextStep, friendlyDay, friendlyTime, kindOf, missingDetails, nextStep, plural, stampCounts } from '../format';
 import { useEvidenceImage } from '../images';
 import { importFile, useCase } from '../state';
+import { IssueCard, type IssueActions } from './Issue';
 import type { Vault } from '../vault';
 import { ActionTile, Body, Busy, Button, Card, Chip, Glyph, Grid, Thumb, Heading, Meter, Notice, Row, Screen, StampBadge, Title, useColors } from '../ui';
 
@@ -115,6 +116,7 @@ function TimelineCard({ item, timeZone, onPress, vault, root }: { item: Evidence
         </Text>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+        {item.correspondence ? <Chip>{item.correspondence.direction === 'from-landlord' ? '📥' : item.correspondence.direction === 'to-landlord' ? '📤' : '👥'} {DIRECTION_LABEL[item.correspondence.direction]}</Chip> : null}
         <StampBadge status={itemStampStatus(item)} />
         {missing.length ? <Chip tone="warning">✏️ Add {missing.join(', ')}</Chip> : null}
       </View>
@@ -205,14 +207,24 @@ export function CaseScreen({ route, navigation }: NativeStackScreenProps<RootSta
   const timeline = [...manifest.items].sort((a, b) => a.capturedAt.localeCompare(b.capturedAt));
   const step = nextStep(manifest);
   const actions: Actions = { finish: (item) => navigation.navigate('Item', { id, itemId: item.id }), stampNow, check: checkConfirmations, busy: !!busy };
+  const issueActions: IssueActions = {
+    compose: (templateId) => navigation.navigate('Compose', templateId ? { id, templateId } : { id }),
+    logMessage: () => navigation.navigate('LogMessage', { id }),
+    logCall: (emergency) => navigation.navigate('LogCall', emergency ? { id, emergency: true } : { id }),
+    exportPackage: () => navigation.navigate('Export', { id }),
+    rtbDetails: () => navigation.navigate('RtbDetails', { id }),
+    run: (label, fn) => void run(label, fn),
+    busy: !!busy,
+  };
   let lastDay = '';
 
   return (
     <Screen>
       <Title subtitle={manifest.items.length ? `${plural(manifest.items.length, 'piece')} of evidence` : 'No evidence yet'}>{manifest.title}</Title>
-      <NextStepCard step={step} actions={actions} />
+      {manifest.issue ? <IssueCard manifest={manifest} vault={vault} id={id} actions={issueActions} /> : null}
       {busy ? <Busy label={busy} /> : null}
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
+      {manifest.issue && manifest.items.length === 0 ? null : <NextStepCard step={step} actions={actions} />}
 
       <Heading>Add evidence</Heading>
       <Grid>
@@ -220,9 +232,18 @@ export function CaseScreen({ route, navigation }: NativeStackScreenProps<RootSta
         <ActionTile glyph="🎥" label="Video" name="Record a video" onPress={() => capture('videos')} disabled={!!busy} />
         <ActionTile glyph="🎙️" label="Audio" name="Record audio" onPress={() => navigation.navigate('Audio', { id })} disabled={!!busy} />
         <ActionTile glyph="📝" label="Note" name="Write a note" onPress={() => navigation.navigate('Note', { id })} disabled={!!busy} />
+        <ActionTile glyph="💬" label="Message" name="Log a message" onPress={() => navigation.navigate('LogMessage', { id })} disabled={!!busy} />
+        <ActionTile glyph="📞" label="Call" name="Log a phone call" onPress={() => navigation.navigate('LogCall', { id })} disabled={!!busy} />
       </Grid>
       <Row glyph="🖼️" title="Import from gallery" subtitle="Photos, screenshots or videos you already have" onPress={importGallery} />
       <Row glyph="📎" title="Import a file" subtitle="PDF, document, or a saved email" onPress={importFiles} />
+
+      <Heading glyph="🏠">Your landlord</Heading>
+      <Row glyph="✉️" title="Write to your landlord" subtitle="TRAC template letters, filled in for you" onPress={() => navigation.navigate('Compose', { id })} />
+      <Row glyph="🪪" title="Your tenancy details" subtitle={manifest.hasTenancyDetails ? 'Names and addresses for letters' : 'Add names and addresses once, for every letter'} onPress={() => navigation.navigate('Tenancy', { id })} />
+      <Body muted small>
+        Tip: in Gmail, Messages or WhatsApp, use Share to send a message, screenshot or PDF straight to RT Buddy.
+      </Body>
 
       {timeline.length ? <Heading>Timeline</Heading> : null}
       {timeline.map((item: EvidenceItem) => {

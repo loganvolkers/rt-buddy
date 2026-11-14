@@ -9,6 +9,8 @@ export const KIND: Record<string, { glyph: string; word: string }> = {
   screenshot: { glyph: '📱', word: 'Screenshot' },
   note: { glyph: '📝', word: 'Note' },
   link: { glyph: '🔗', word: 'Web link' },
+  message: { glyph: '💬', word: 'Message' },
+  call: { glyph: '📞', word: 'Phone call' },
 };
 export const kindOf = (k: string) => KIND[k] ?? { glyph: '📎', word: k };
 
@@ -75,4 +77,33 @@ export function nextStep(manifest: CaseManifest): NextStep {
   if (n.unstamped) return { kind: 'stamp', count: n.unstamped };
   if (n.pending) return { kind: 'wait', count: n.pending };
   return { kind: 'ready' };
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** "2026-11-14 15:05" in the phone's own time, for a date-and-time field. */
+export function whenInput(d: Date = new Date()): string {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** Read "2026-11-14 15:05", "2026-11-14 3:05 pm" or "2026-11-14" (phone time). Null if it is not a real date. */
+export function parseWhen(text: string): Date | null {
+  const m = /^\s*(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T]+(\d{1,2})(?::(\d{2}))?\s*([ap]\.?m\.?)?)?\s*$/i.exec(text);
+  if (!m) return null;
+  let h = m[4] ? Number(m[4]) : 12;
+  const min = m[5] ? Number(m[5]) : 0;
+  const ampm = m[6]?.toLowerCase().replace(/\./g, '');
+  if (ampm === 'pm' && h < 12) h += 12;
+  if (ampm === 'am' && h === 12) h = 0;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), h, min);
+  if (d.getMonth() !== Number(m[2]) - 1 || h > 23 || min > 59) return null;
+  return d;
+}
+
+/** The time in a screenshot's file name, e.g. Screenshot_20261114-093012.png (Android) — phone time. */
+export function timeFromFileName(name: string): Date | null {
+  const m = /(20\d{2})[-_]?(\d{2})[-_]?(\d{2})[-_ ]?(?:at[ _])?(\d{2})[-_.:]?(\d{2})[-_.:]?(\d{2})/.exec(name);
+  if (!m) return null;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6]));
+  return Number.isNaN(d.getTime()) || d.getMonth() !== Number(m[2]) - 1 ? null : d;
 }

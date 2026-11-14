@@ -33,6 +33,8 @@ On the phone, each of these files is additionally encrypted (see *Vault encrypti
 | `rules` | `{ id, version }` of the RTB rules file used. |
 | `signer` | `{ type: "eas-offchain", address, schema, schemaUid, domain }`: the case's public signing address and EIP-712 domain. |
 | `hasRtbDetails` | Whether `secrets.enc.json` holds an RTB file number or access code. |
+| `issue` | Optional. The problem the case is about, when it was started from "Something's wrong": `{ type, detail?, startedAt, stage, stageHistory: [{ stage, at }], reminders: [{ id, due, label, done? }] }`. `type` is an `issueTypes` id from the letters file (`repair`, `emergency`, `services`, `pests`, `entry`, `quiet`, `deposit`, `other`). `stage` is one of `capture`, `reported`, `following-up`, `final-notice`, `applied`, `served`, `evidence`, `hearing`, `resolved`. Reminders are RT Buddy's suggested check-ins, not legal deadlines. |
+| `hasTenancyDetails` | Optional. Whether `secrets.enc.json` holds tenancy details (names, addresses) used to fill in letters. |
 | `items` | Evidence items, below. |
 
 Each **item**:
@@ -41,13 +43,16 @@ Each **item**:
 |---|---|
 | `id` | `ev-` + 10 random characters. Stable. |
 | `seq` | RTB evidence number, 1…n with no gaps. |
-| `kind` | `photo`, `video`, `audio`, `document`, `screenshot`, `note`, `link`. |
+| `kind` | `photo`, `video`, `audio`, `document`, `screenshot`, `note`, `link`, `message` (a message to or from the landlord, as a `.txt` file), `call` (a record of a phone call the tenant entered). |
 | `title`, `description`, `significance` | What it is, what it shows, why it matters. |
 | `capturedAt`, `addedAt` | ISO 8601. |
 | `original` | `{ path, originalName, mediaType, size, sha256 }`. |
 | `keyPoints` | `[{ at: "MM:SS" or "H:MM:SS", note }]`, time codes for audio and video. |
 | `derived` | Upload-sized copies: file fields plus `reason` (`compressed` / `split` / `converted`), `fromSha256`, `tool`, `part`, `partCount`, `startSeconds`, `durationSeconds`, `attestations`. |
 | `attestations` | Signed records, oldest first (below). |
+| `correspondence` | Optional. Marks the item as correspondence with the landlord, for the correspondence log: `{ direction: "to-landlord" \| "from-landlord" \| "other", channel: "email" \| "text" \| "whatsapp" \| "call" \| "in-person" \| "letter" \| "portal" \| "other", counterpart, at, status: "draft-sent" \| "sent" \| "received" \| "call-answered" \| "call-unanswered", template?: { id, version }, serviceMethod?, deemedReceivedAt?, emergencyContact?, proofOf?, inReplyTo? }`. `at` is when it was sent or happened, as the tenant confirmed it. `draft-sent` means RT Buddy saved the text and handed it to the tenant's own app, but the tenant has not yet confirmed it went out. `serviceMethod` is a key of `service.methods` in the rules file. `proofOf` points at the message this item proves was sent (for example a screenshot of the sent email). |
+
+These optional fields were added without changing `formatVersion`: older readers ignore them.
 
 Each **attestation record**:
 
@@ -91,7 +96,7 @@ Standard OpenTimestamps detached proofs for the `.eas.json` file beside them, re
   "nonce": "…", "ciphertext": "…" }
 ```
 
-`kdf` is `{ "name": "raw-key" }` on the phone, where the key comes from the Android Keystore. Plaintext: `{ rtbFileNumber?, disputeAccessCode?, signingKey }`. Associated data: `rt-buddy/sealed/1`.
+`kdf` is `{ "name": "raw-key" }` on the phone, where the key comes from the Android Keystore. Plaintext: `{ rtbFileNumber?, disputeAccessCode?, tenancy?, signingKey }`, where `tenancy` is `{ tenantName?, tenantAddress?, tenantPhone?, landlordName?, landlordAddress?, landlordPhone?, landlordEmail?, landlordEmailForService?, emergencyContactName?, emergencyContactPhone? }`. Associated data: `rt-buddy/sealed/1`.
 
 ### Vault encryption (phone)
 
@@ -108,6 +113,7 @@ Associated data is the header plus a byte that is `1` only for the last chunk, s
 ```
 RTB-Evidence-<file number>-<date>/
   00-Digital-Evidence-Details-Summary.pdf|.html   RTB-43 style summary
+  00-Correspondence-Log.pdf|.html                  messages, letters and calls with the landlord, oldest first (only when there are any)
   01-Living-room-carpet-stain-2023-02-02.jpg       evidence, numbered and named
   02-…
   03-Walkthrough-video-2023-02-01-part1of2.mp4     split parts when needed
@@ -122,4 +128,4 @@ RTB-Evidence-<file number>-<date>/
     <evidence file name>.original.eas.json(.ots)   for derived copies: the original's record
 ```
 
-`verification/manifest.json` lists every file with its number, name, SHA-256, size, kind, title, description, significance, capture time, time codes, attestation file and UID, proof status and Bitcoin blocks, and for derived copies the original's SHA-256 and how the copy was made. It contains the RTB file number but never the dispute access code or the signing key.
+`verification/manifest.json` lists every file with its number, name, SHA-256, size, kind, title, description, significance, capture time, time codes, attestation file and UID, proof status and Bitcoin blocks, for derived copies the original's SHA-256 and how the copy was made, and for correspondence its `correspondence` block (direction, channel, date, status, service method, deemed receipt, template). It contains the RTB file number but never the dispute access code or the signing key.
