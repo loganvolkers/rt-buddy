@@ -1,0 +1,165 @@
+{
+  "$comment": "BC Residential Tenancy Branch evidence rules as RT Buddy applies them. Keep this file versioned: never edit a published version in place — copy it to a new version and change rulesVersion. Sizes use decimal megabytes, which is the conservative reading of the RTB limits. Re-check every value and link against the official RTB pages before each release. 2026.2 adds \"service\" (how to serve records and when they are deemed received) and \"contacts\". Those two sections were checked against the RTA, the Residential Tenancy Regulation and gov.bc.ca on 2026-11-14 (see service.sources); the rest is unchanged from 2026.1 and still unreviewed.",
+  "id": "bc-rtb",
+  "version": "2026.2",
+  "jurisdiction": "British Columbia, Canada",
+  "authority": "Residential Tenancy Branch (RTB)",
+  "reviewedAt": null,
+  "upload": {
+    "maxBytesNonVideo": 10000000,
+    "maxBytesVideo": 200000000
+  },
+  "evidence": {
+    "disallowWebLinks": true,
+    "webLinkExtensions": [
+      ".url",
+      ".webloc",
+      ".desktop",
+      ".html",
+      ".htm",
+      ".mhtml"
+    ],
+    "requireDescription": true,
+    "requireSignificance": true,
+    "requireTimecodesFor": [
+      "video",
+      "audio"
+    ]
+  },
+  "fileName": {
+    "pattern": "{seq}-{title}-{date}",
+    "seqPad": 2,
+    "maxLength": 100
+  },
+  "package": {
+    "summaryForm": {
+      "id": "RTB-43",
+      "title": "Digital Evidence Details"
+    },
+    "landlordGetsIdenticalCopy": true
+  },
+  "links": {
+    "rtbHome": "https://www2.gov.bc.ca/gov/content/housing-tenancy/residential-tenancies",
+    "rtbEvidence": "https://www2.gov.bc.ca/gov/content/housing-tenancy/residential-tenancies/solving-problems/dispute-resolution/evidence",
+    "rtbForms": "https://www2.gov.bc.ca/gov/content/housing-tenancy/residential-tenancies/forms",
+    "disputeAccessSite": "https://dispute.rtb.gov.bc.ca/",
+    "trac": "https://tenants.bc.ca/",
+    "rtbRepairs": "https://www2.gov.bc.ca/gov/content/housing-tenancy/residential-tenancies/during-a-tenancy/repairs-and-maintenance",
+    "rtbCommunication": "https://www2.gov.bc.ca/gov/content/housing-tenancy/residential-tenancies/during-a-tenancy/communication",
+    "rtbApply": "https://www2.gov.bc.ca/gov/content/housing-tenancy/residential-tenancies/solving-problems/tenancy-dispute-resolution/participatory-process/complete-and-file-application",
+    "rtbServeNotice": "https://www2.gov.bc.ca/gov/content/housing-tenancy/residential-tenancies/solving-problems/tenancy-dispute-resolution/participatory-process/serve-notice-for-dispute-resolution",
+    "rtbEvidenceDeadlines": "https://www2.gov.bc.ca/gov/content/housing-tenancy/residential-tenancies/solving-problems/tenancy-dispute-resolution/participatory-process/prepare-serve-evidence",
+    "rtbAddressForServiceForm": "https://www2.gov.bc.ca/assets/gov/housing-and-tenancy/residential-tenancies/forms/rtb51.pdf",
+    "rtbProofOfServiceForm": "https://www2.gov.bc.ca/assets/gov/housing-and-tenancy/residential-tenancies/forms/rtb55.pdf",
+    "tracTemplateLetters": "https://tenants.bc.ca/resources/template-letters/",
+    "residentialTenancyAct": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/02078_01"
+  },
+  "contacts": {
+    "rtb": {
+      "name": "Residential Tenancy Branch",
+      "phones": [
+        "604-660-1020",
+        "1-800-665-8779"
+      ],
+      "web": "gov.bc.ca/landlordtenant"
+    },
+    "trac": {
+      "name": "Tenant Resource & Advisory Centre (TRAC) Tenant Infoline",
+      "phones": [
+        "604-255-0546"
+      ],
+      "web": "tenants.bc.ca"
+    }
+  },
+  "service": {
+    "$comment": "RTA s. 88 (records generally), s. 89(1) (application for dispute resolution), s. 90 (deemed receipt); Residential Tenancy Regulation s. 43-44 (email to an address for service). Text messages and social media are not a method of service.",
+    "methods": {
+      "in-person": {
+        "label": "Handed to the landlord",
+        "deemedReceivedDays": 0,
+        "general": true,
+        "disputeApplication": true
+      },
+      "agent": {
+        "label": "Handed to the landlord's agent (for example the property manager)",
+        "deemedReceivedDays": 0,
+        "general": true,
+        "disputeApplication": true
+      },
+      "registered-mail": {
+        "label": "Registered mail",
+        "deemedReceivedDays": 5,
+        "general": true,
+        "disputeApplication": true
+      },
+      "email-for-service": {
+        "label": "Email to an address the landlord gave for service",
+        "deemedReceivedDays": 3,
+        "general": true,
+        "disputeApplication": true,
+        "needsAddressForService": true
+      },
+      "ordinary-mail": {
+        "label": "Ordinary mail",
+        "deemedReceivedDays": 5,
+        "general": true,
+        "disputeApplication": false
+      },
+      "mailbox": {
+        "label": "Left in the landlord's mailbox or mail slot",
+        "deemedReceivedDays": 3,
+        "general": true,
+        "disputeApplication": false
+      },
+      "door": {
+        "label": "Attached to the landlord's door",
+        "deemedReceivedDays": 3,
+        "general": true,
+        "disputeApplication": false
+      },
+      "fax-for-service": {
+        "label": "Fax to a number the landlord gave for service",
+        "deemedReceivedDays": 3,
+        "general": true,
+        "disputeApplication": false,
+        "needsAddressForService": true
+      }
+    },
+    "textMessageIsService": false,
+    "noticeOfProceedingServeWithinDays": 3,
+    "expeditedServeWithinDays": 1,
+    "evidenceReceivedDaysBeforeHearing": {
+      "applicant": 14,
+      "respondent": 7
+    },
+    "emergencyRepairCallAttempts": 2,
+    "depositReturnDays": 15,
+    "sources": [
+      {
+        "title": "Residential Tenancy Act ss. 29, 32, 33, 38, 88-90",
+        "url": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/02078_01",
+        "checkedAt": "2026-11-14"
+      },
+      {
+        "title": "Residential Tenancy Regulation ss. 43-44",
+        "url": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/477_2003",
+        "checkedAt": "2026-11-14"
+      },
+      {
+        "title": "Serve notice for dispute resolution",
+        "url": "https://www2.gov.bc.ca/gov/content/housing-tenancy/residential-tenancies/solving-problems/tenancy-dispute-resolution/participatory-process/serve-notice-for-dispute-resolution",
+        "checkedAt": "2026-11-14"
+      },
+      {
+        "title": "Prepare and serve evidence",
+        "url": "https://www2.gov.bc.ca/gov/content/housing-tenancy/residential-tenancies/solving-problems/tenancy-dispute-resolution/participatory-process/prepare-serve-evidence",
+        "checkedAt": "2026-11-14"
+      },
+      {
+        "title": "Communication during a tenancy",
+        "url": "https://www2.gov.bc.ca/gov/content/housing-tenancy/residential-tenancies/during-a-tenancy/communication",
+        "checkedAt": "2026-11-14"
+      }
+    ]
+  }
+}

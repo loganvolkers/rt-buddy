@@ -1,5 +1,7 @@
 export * from './bytes';
 export * from './case';
+export * from './correspondence';
+export * from './letters';
 export * from './checks';
 export * from './docs';
 export * from './eas';

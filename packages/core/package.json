@@ -9,7 +9,8 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./rules/*": "./rules/*"
+    "./rules/*": "./rules/*",
+    "./templates/*": "./templates/*"
   },
   "scripts": {
     "test": "vitest run --coverage",

@@ -127,7 +127,7 @@ describe('size checks and rules', () => {
   });
 
   test('rules file is versioned and validated', () => {
-    expect(defaultRules.version).toBe('2026.1');
+    expect(defaultRules.version).toBe('2026.2');
     expect(() => parseRules({ id: 'x' })).toThrow(/Invalid RTB rules file/);
   });
 

@@ -1,0 +1,687 @@
+{
+  "$comment": "Letters RT Buddy can fill in, by issue type and stage. Wording from TRAC's template letters is TRAC's (see NOTICE.md); it is not covered by RT Buddy's MIT licence. Keep TRAC text as TRAC published it: record any change in source.changes. Never edit a published version in place: copy to a new version. checkInDays are RT Buddy's suggested reminders, not legal deadlines.",
+  "id": "bc-letters",
+  "version": "2026.1",
+  "jurisdiction": "British Columbia, Canada",
+  "reviewedAt": null,
+  "sources": {
+    "trac": {
+      "name": "Tenant Resource & Advisory Centre (TRAC)",
+      "url": "https://tenants.bc.ca/resources/template-letters/",
+      "retrievedAt": "2026-11-14",
+      "attribution": "Letter wording from TRAC's template letters (tenants.bc.ca), used with attribution.",
+      "disclaimer": "Since these letters can be edited, TRAC is not responsible for any consequences that arise from their use."
+    },
+    "rt-buddy": {
+      "name": "RT Buddy",
+      "attribution": "Wording by RT Buddy, written to match TRAC's template letters. Not reviewed by TRAC."
+    }
+  },
+  "letter": {
+    "header": "{{title}}\n\nDate: {{today}}\n\nTenant's Name: {{tenantName}}\nTenant's Address: {{tenantAddress}}\n\nLandlord's Name: {{landlordName}}\nLandlord's Address: {{landlordAddress}}\n\nDear {{landlordName}},",
+    "footer": "Thank you,\n\n{{tenantName}}"
+  },
+  "issueTypes": [
+    {
+      "id": "repair",
+      "label": "Something needs repair",
+      "glyph": "🔧",
+      "first": "trac-repairs-and-maintenance",
+      "checkInDays": 7,
+      "example": "Leaking sink, broken stove, mould"
+    },
+    {
+      "id": "emergency",
+      "label": "Emergency repair",
+      "glyph": "🚨",
+      "first": "rtb-emergency-message",
+      "checkInDays": 0,
+      "example": "Major leak, no heat, broken lock, electrical",
+      "emergency": true
+    },
+    {
+      "id": "services",
+      "label": "Heat, water or a service cut off",
+      "glyph": "🔥",
+      "first": "trac-essential-services",
+      "checkInDays": 2,
+      "example": "No heat, no hot water, laundry removed"
+    },
+    {
+      "id": "pests",
+      "label": "Bedbugs, mice or other pests",
+      "glyph": "🪳",
+      "first": "trac-infestation",
+      "checkInDays": 7,
+      "example": "Bedbugs, cockroaches, mice"
+    },
+    {
+      "id": "entry",
+      "label": "Landlord came in without notice",
+      "glyph": "🚪",
+      "first": "trac-landlord-entry",
+      "checkInDays": null,
+      "example": "No 24 hours' written notice"
+    },
+    {
+      "id": "quiet",
+      "label": "Noise, disturbance or harassment",
+      "glyph": "🔊",
+      "first": "trac-quiet-enjoyment",
+      "checkInDays": 7,
+      "example": "Ongoing noise, harassment, loss of privacy"
+    },
+    {
+      "id": "deposit",
+      "label": "Getting my deposit back",
+      "glyph": "💵",
+      "first": "trac-deposit-return",
+      "checkInDays": 15,
+      "example": "Moving out, deposit not returned"
+    },
+    {
+      "id": "other",
+      "label": "Something else",
+      "glyph": "💬",
+      "first": "rtb-confirm-conversation",
+      "checkInDays": 7,
+      "example": "Anything else about your tenancy"
+    }
+  ],
+  "templates": [
+    {
+      "id": "trac-repairs-and-maintenance",
+      "title": "Repairs and Maintenance",
+      "summary": "Ask in writing for a repair. Start here for most repair problems.",
+      "source": {
+        "org": "trac",
+        "title": "Repairs and Maintenance",
+        "url": "https://tenants.bc.ca/wp-content/uploads/2020/05/Repairs-and-Maintenance.docx",
+        "changes": [
+          "Added an optional sentence about attached photos."
+        ]
+      },
+      "issueTypes": [
+        "repair"
+      ],
+      "stage": "reported",
+      "formal": false,
+      "subject": "Repair request: {{issueTitle}}",
+      "fields": [
+        {
+          "key": "repairs",
+          "label": "What needs to be repaired",
+          "multiline": true,
+          "prefill": "problem",
+          "help": "Say what is wrong and where. For example: the bathroom sink leaks under the cabinet."
+        },
+        {
+          "key": "photos",
+          "label": "Photos you are attaching (optional)",
+          "help": "For example: 3 photos taken on 14 November 2026",
+          "optional": true
+        },
+        {
+          "key": "completeBy",
+          "label": "A reasonable date for the repairs to be done",
+          "type": "date",
+          "prefill": "inDays:7"
+        }
+      ],
+      "body": [
+        "This letter serves as a written request for the following repair(s):",
+        "{{repairs}}",
+        "{{#photos}}I have attached {{photos}} showing the problem.{{/photos}}",
+        "Section 32(1) of the Residential Tenancy Act states:",
+        "A landlord must provide and maintain residential property in a state of decoration and repair that\n(a) complies with the health, safety and housing standards required by law, and\n(b) having regard to the age, character and location of the rental unit, makes it suitable for occupation by a tenant.",
+        "I am hopeful that we can resolve the above issue before {{completeBy}}. If not, I have the right to apply for dispute resolution through the Residential Tenancy Branch (RTB) to ask for a repair order and monetary compensation.",
+        "For additional information, please refer to RTB Guideline 1 – Landlord and Tenant Responsibility for Residential Premises or contact the RTB (gov.bc.ca/landlordtenant) at 604-660-1020 or 1-800-665-8779."
+      ],
+      "short": "Hi {{landlordName}}, this is {{tenantName}} at {{tenantAddress}}. This is a written request for a repair: {{repairs}}. I hope we can resolve this before {{completeBy}}. Please let me know when it will be fixed. Thank you."
+    },
+    {
+      "id": "trac-infestation",
+      "title": "Bedbugs and Other Infestations",
+      "summary": "Tell the landlord about bedbugs, mice, cockroaches or other pests.",
+      "source": {
+        "org": "trac",
+        "title": "Bedbugs and Other Infestations",
+        "url": "https://tenants.bc.ca/wp-content/uploads/2020/05/Bedbugs-and-Other-Rodents.docx"
+      },
+      "issueTypes": [
+        "pests"
+      ],
+      "stage": "reported",
+      "formal": false,
+      "subject": "Infestation at {{tenantAddress}}",
+      "fields": [
+        {
+          "key": "infestation",
+          "label": "Type of infestation",
+          "prefill": "problem",
+          "help": "For example: bedbugs in the bedroom"
+        }
+      ],
+      "body": [
+        "Please be advised that I have discovered evidence of {{infestation}} in or around my rental unit. I would like to arrange a time to meet with you at my rental unit to assess the problem before it escalates.",
+        "Section 32 of the Residential Tenancy Act (RTA) states:",
+        "A landlord must provide and maintain residential property in a state of decoration and repair that\n(a) complies with the health, safety and housing standards required by law, and\n(b) having regard to the age, character and location of the rental unit, makes it suitable for occupation by a tenant.",
+        "Residential Tenancy Branch (RTB) Policy Guideline 1 also states: “The landlord is generally responsible for major projects, such as tree cutting, pruning and insect control.”",
+        "I am hopeful that we can resolve this issue in a timely manner. If not, I have the right to apply for dispute resolution through the RTB to ask for a repair order and monetary compensation.",
+        "For additional information, please contact the RTB (gov.bc.ca/landlordtenant) at 604-660-1020 or 1-800-665-8779."
+      ],
+      "short": "Hi {{landlordName}}, this is {{tenantName}} at {{tenantAddress}}. I have found evidence of {{infestation}} in or around my unit. Could we arrange a time to meet at the unit to assess it before it gets worse? Thank you."
+    },
+    {
+      "id": "trac-essential-services",
+      "title": "Termination of Essential Services or Facilities",
+      "summary": "Heat, hot water, electricity or another essential service has been cut off or restricted.",
+      "source": {
+        "org": "trac",
+        "title": "Termination of Essential Services or Facilities",
+        "url": "https://tenants.bc.ca/wp-content/uploads/2020/05/Termination-of-Essential-Services-or-Facilities.docx"
+      },
+      "issueTypes": [
+        "services"
+      ],
+      "stage": "reported",
+      "formal": false,
+      "subject": "Essential service not working: {{service}}",
+      "fields": [
+        {
+          "key": "service",
+          "label": "Essential service or facility",
+          "prefill": "problem",
+          "help": "For example: heat, hot water, the only bathroom"
+        },
+        {
+          "key": "days",
+          "label": "How many days you have been without it",
+          "type": "number"
+        },
+        {
+          "key": "restoreBy",
+          "label": "A reasonable date for it to be restored",
+          "type": "date",
+          "prefill": "inDays:2"
+        }
+      ],
+      "body": [
+        "This letter serves as written notice that I have now been without {{service}} for {{days}} days. The Residential Tenancy Act (RTA) clearly states that landlords must not terminate or restrict essential services or facilities without an order from the Residential Tenancy Branch (RTB). Section 27 of the RTA states:",
+        "A landlord must not terminate or restrict a service or facility if\n(a) the service or facility is essential to the tenant's use of the rental unit as living accommodation, or\n(b) providing the service or facility is a material term of the tenancy agreement.",
+        "If this problem is not corrected by {{restoreBy}}, I intend to apply for dispute resolution through the RTB. In addition to requesting an order that you comply with the RTA, I have the right to ask for monetary compensation directly related to the length of time it takes to restore the essential service or facility.",
+        "For additional information, please refer to RTB Policy Guideline 22 – Termination or Restriction of a Service or Facility or contact the RTB (gov.bc.ca/landlordtenant) at 604-660-1020 or 1-800-665-8779."
+      ],
+      "short": "Hi {{landlordName}}, this is {{tenantName}} at {{tenantAddress}}. I have been without {{service}} for {{days}} days. Please restore it by {{restoreBy}}. Thank you."
+    },
+    {
+      "id": "trac-landlord-entry",
+      "title": "Landlord Entry Restricted",
+      "summary": "The landlord came into your home without proper notice.",
+      "source": {
+        "org": "trac",
+        "title": "Landlord Entry Restricted",
+        "url": "https://tenants.bc.ca/wp-content/uploads/2020/05/Landlord-Entry-Restricted.docx"
+      },
+      "issueTypes": [
+        "entry"
+      ],
+      "stage": "reported",
+      "formal": false,
+      "subject": "Entry to my rental unit on {{entryDate}}",
+      "fields": [
+        {
+          "key": "entryDate",
+          "label": "Date the landlord entered without proper notice",
+          "type": "date"
+        },
+        {
+          "key": "reason",
+          "label": "Why the entry was not lawful",
+          "multiline": true,
+          "help": "For example: I did not get 24 hours' written notice and did not give permission."
+        }
+      ],
+      "body": [
+        "On {{entryDate}} you entered my rental unit without proper notice. Section 29 of the Residential Tenancy Act (RTA) states:",
+        "(1) A landlord must not enter a rental unit that is subject to a tenancy agreement for any purpose unless one of the following applies:\n(a) the tenant gives permission at the time of the entry or not more than 30 days before the entry;\n(b) at least 24 hours and not more than 30 days before the entry, the landlord gives the tenant written notice that includes the following information:\n(i) the purpose for entering, which must be reasonable;\n(ii) the date and the time of the entry, which must be between 8 a.m. and 9 p.m. unless the tenant otherwise agrees;\n(c) the landlord provides housekeeping or related services under the terms of a written tenancy agreement and the entry is for that purpose and in accordance with those terms;\n(d) the landlord has an order of the director authorizing the entry;\n(e) the tenant has abandoned the rental unit;\n(f) an emergency exists and the entry is necessary to protect life or property.\n(2) A landlord may inspect a rental unit monthly in accordance with subsection (1) (b).",
+        "Your entry into my rental unit was not in accordance with the RTA because {{reason}}. If it happens again, I have the right to apply to the Residential Tenancy Branch (RTB) for permission to change the locks at your expense, or otherwise remedy the situation.",
+        "For additional information, please see RTB Policy Guideline 7 – Locks and Access or contact the RTB (gov.bc.ca/landlordtenant) at 604-660-1020 or 1-800-665-8779."
+      ]
+    },
+    {
+      "id": "trac-quiet-enjoyment",
+      "title": "Loss of Quiet Enjoyment",
+      "summary": "Noise, disturbance, harassment or loss of privacy.",
+      "source": {
+        "org": "trac",
+        "title": "Loss of Quiet Enjoyment",
+        "url": "https://tenants.bc.ca/wp-content/uploads/2020/05/Loss-of-Quiet-Enjoyment.docx"
+      },
+      "issueTypes": [
+        "quiet"
+      ],
+      "stage": "reported",
+      "formal": false,
+      "subject": "Loss of quiet enjoyment at {{tenantAddress}}",
+      "fields": [
+        {
+          "key": "violation",
+          "label": "How your right to quiet enjoyment is being violated",
+          "multiline": true,
+          "prefill": "problem",
+          "help": "Give dates and times if you can."
+        }
+      ],
+      "body": [
+        "Section 28 of the Residential Tenancy Act states:",
+        "A tenant is entitled to quiet enjoyment including, but not limited to, rights to the following:\n(a) reasonable privacy;\n(b) freedom from unreasonable disturbance;\n(c) exclusive possession of the rental unit subject only to the landlord's right to enter the rental unit in accordance with section 29 [landlord's right to enter rental unit restricted];\n(d) use of common areas for reasonable and lawful purposes, free from significant interference.",
+        "My right to quiet enjoyment is being violated in the following way:",
+        "{{violation}}",
+        "As a landlord, you have a legal obligation to make a reasonable effort to correct the situation. Should the matter not be resolved, I have the right to apply for dispute resolution through the Residential Tenancy Branch (RTB) to ask for an order that you comply with section 28, as well as monetary compensation for loss of quiet enjoyment. I am hopeful that we can resolve this matter without the need for dispute resolution.",
+        "For additional information, please see RTB Policy Guideline 6 – Right to Quiet Enjoyment or contact the RTB (gov.bc.ca/landlordtenant) at 604-660-1020 or 1-800-665-8779."
+      ]
+    },
+    {
+      "id": "trac-emergency-reimbursement",
+      "title": "Reimbursement for Emergency Repairs",
+      "summary": "After an emergency repair you paid for: ask to be paid back, with receipts.",
+      "source": {
+        "org": "trac",
+        "title": "Reimbursement for Emergency Repairs",
+        "url": "https://tenants.bc.ca/wp-content/uploads/2020/05/Reimbursement-for-Emergency-Repairs.docx"
+      },
+      "issueTypes": [
+        "emergency"
+      ],
+      "stage": null,
+      "formal": false,
+      "subject": "Reimbursement for emergency repairs",
+      "fields": [
+        {
+          "key": "repairsDone",
+          "label": "The emergency repairs that were done",
+          "multiline": true,
+          "prefill": "problem"
+        },
+        {
+          "key": "call1Time",
+          "label": "Time of your first call to the emergency contact",
+          "prefill": "emergencyCall1Time"
+        },
+        {
+          "key": "call1Date",
+          "label": "Date of your first call",
+          "type": "date",
+          "prefill": "emergencyCall1Date"
+        },
+        {
+          "key": "call2Time",
+          "label": "Time of your second call",
+          "prefill": "emergencyCall2Time"
+        },
+        {
+          "key": "call2Date",
+          "label": "Date of your second call",
+          "type": "date",
+          "prefill": "emergencyCall2Date"
+        },
+        {
+          "key": "company",
+          "label": "Repair company you hired"
+        },
+        {
+          "key": "cost",
+          "label": "Total cost of the repairs",
+          "help": "For example: $480.00"
+        }
+      ],
+      "body": [
+        "This letter serves as written notice that I have had the following emergency repairs completed:",
+        "{{repairsDone}}",
+        "I attempted to contact you twice at the emergency contact number provided. The first attempt was at {{call1Time}} on {{call1Date}}, and the second attempt was at {{call2Time}} on {{call2Date}}. After allowing a reasonable amount of time for you to respond, I hired {{company}} to perform the repairs. I researched multiple companies and they seemed to be the most reasonable choice. The total cost of the repairs is {{cost}}. I have attached copies of all receipts.",
+        "Please reimburse me for these costs as soon as possible. If I have not received payment by the end of the month, I have the right to deduct the amount from my next rent payment. Section 33 of the Residential Tenancy Act sets out the rules regarding emergency repairs, including the following:",
+        "A tenant may have emergency repairs made only when all of the following conditions are met:\n(a) emergency repairs are needed;\n(b) the tenant has made at least 2 attempts to telephone, at the number provided, the person identified by the landlord as the person to contact for emergency repairs;\n(c) following those attempts, the tenant has given the landlord reasonable time to make the repairs.\nA landlord must reimburse a tenant for amounts paid for emergency repairs if the tenant\n(a) claims reimbursement for those amounts from the landlord, and\n(b) gives the landlord a written account of the emergency repairs accompanied by a receipt for each amount claimed.\nIf a landlord does not reimburse a tenant as required under subsection (5), the tenant may deduct the amount from rent or otherwise recover the amount.",
+        "For additional information, please contact the Residential Tenancy Branch (gov.bc.ca/landlordtenant) at 604-660-1020 or 1-800-665-8779."
+      ]
+    },
+    {
+      "id": "trac-deposit-return",
+      "title": "Return of Security / Pet Damage Deposit",
+      "summary": "Give your forwarding address in writing and ask for your deposit back.",
+      "source": {
+        "org": "trac",
+        "title": "Return of Security / Pet Damage Deposit",
+        "url": "https://tenants.bc.ca/wp-content/uploads/2020/05/Return-of-Security-Pet-Damage-Deposit.docx",
+        "changes": [
+          "Fixed a typo: “The letter serves” to “This letter serves”."
+        ]
+      },
+      "issueTypes": [
+        "deposit"
+      ],
+      "stage": "reported",
+      "formal": true,
+      "subject": "Forwarding address and return of my deposit",
+      "fields": [
+        {
+          "key": "depositTotal",
+          "label": "Deposit amount, including interest",
+          "help": "Use the RTB Deposit Interest Calculator at gov.bc.ca/landlordtenant. For example: $1,012.40"
+        },
+        {
+          "key": "forwardingAddress",
+          "label": "Your forwarding address",
+          "multiline": true
+        },
+        {
+          "key": "refundEmail",
+          "label": "Email for an e-transfer (optional)",
+          "optional": true
+        }
+      ],
+      "body": [
+        "This letter serves as a written request for the return of my security deposit and/or pet damage deposit in the amount of {{depositTotal}}.",
+        "The forwarding address to which my deposit(s) can be mailed to is:\n{{forwardingAddress}}",
+        "{{#refundEmail}}Alternatively, if you wish to return my deposit(s) electronically, you can email me at {{refundEmail}}.{{/refundEmail}}",
+        "According to section 38 of the Residential Tenancy Act, my security deposit and/or pet damage deposit of {{depositTotal}} is to be returned within 15 days after you have received my forwarding address in writing and my tenancy has officially ended. This amount also includes any interest that has accumulated on the initial deposit. I calculated this amount using the Residential Tenancy Branch’s (RTB) Deposit Interest Calculator, which can be accessed at gov.bc.ca/landlordtenant.",
+        "For more information, contact the RTB (gov.bc.ca/landlordtenant) at 604-660-1020 or 1-800-665-8779."
+      ]
+    },
+    {
+      "id": "rtb-emergency-message",
+      "title": "Emergency: repair needed now",
+      "summary": "A short urgent message after you have tried calling the emergency contact.",
+      "source": {
+        "org": "rt-buddy"
+      },
+      "issueTypes": [
+        "emergency"
+      ],
+      "stage": "reported",
+      "formal": false,
+      "subject": "URGENT: emergency repair needed at {{tenantAddress}}",
+      "fields": [
+        {
+          "key": "problem",
+          "label": "What the emergency is",
+          "multiline": true,
+          "prefill": "problem",
+          "help": "For example: water is pouring through the bathroom ceiling"
+        },
+        {
+          "key": "callTimes",
+          "label": "When you called the emergency contact",
+          "prefill": "emergencyCallTimes",
+          "help": "Section 33 asks for at least 2 attempts to phone the emergency contact."
+        },
+        {
+          "key": "arrangeAfter",
+          "label": "If you will arrange the repair yourself, after what time (optional)",
+          "optional": true
+        }
+      ],
+      "body": [
+        "URGENT: {{problem}}. This needs an emergency repair.",
+        "I called the emergency contact at {{callTimes}} and could not reach anyone. Please call me as soon as you get this.",
+        "{{#arrangeAfter}}If I cannot reach you by {{arrangeAfter}}, I will arrange the emergency repair myself and keep the receipts, as section 33 of the Residential Tenancy Act allows.{{/arrangeAfter}}"
+      ],
+      "short": "URGENT from {{tenantName}} at {{tenantAddress}}: {{problem}}. This needs an emergency repair. I called the emergency contact at {{callTimes}} and could not reach anyone. Please call me as soon as you get this.{{#arrangeAfter}} If I cannot reach you by {{arrangeAfter}}, I will arrange the emergency repair myself and keep the receipts, as section 33 of the Residential Tenancy Act allows.{{/arrangeAfter}}"
+    },
+    {
+      "id": "rtb-follow-up",
+      "title": "Follow-up: still not resolved",
+      "summary": "A reminder when there is no reply, or the problem is not fixed yet.",
+      "source": {
+        "org": "rt-buddy"
+      },
+      "issueTypes": [
+        "repair",
+        "pests",
+        "services",
+        "quiet",
+        "deposit",
+        "entry",
+        "emergency",
+        "other"
+      ],
+      "stage": "following-up",
+      "formal": false,
+      "subject": "Follow-up: {{issueTitle}}",
+      "fields": [
+        {
+          "key": "problem",
+          "label": "The problem",
+          "multiline": true,
+          "prefill": "problem"
+        },
+        {
+          "key": "firstReportOn",
+          "label": "Date you first asked in writing",
+          "type": "date",
+          "prefill": "firstReportOn"
+        },
+        {
+          "key": "status",
+          "label": "What has happened since",
+          "prefill": "statusText",
+          "help": "For example: I have not received a reply, and the sink still leaks."
+        },
+        {
+          "key": "replyBy",
+          "label": "Ask for a reply by",
+          "type": "date",
+          "prefill": "inDays:3"
+        }
+      ],
+      "body": [
+        "I am following up on my written request of {{firstReportOn}} about the following problem at my rental unit:",
+        "{{problem}}",
+        "As of today, {{status}}",
+        "Please let me know in writing by {{replyBy}} when this will be resolved.",
+        "For additional information, please contact the Residential Tenancy Branch (gov.bc.ca/landlordtenant) at 604-660-1020 or 1-800-665-8779."
+      ],
+      "short": "Hi {{landlordName}}, this is {{tenantName}} at {{tenantAddress}}. I am following up on my written request of {{firstReportOn}} about: {{problem}}. As of today, {{status}} Please let me know in writing by {{replyBy}} when this will be resolved. Thank you."
+    },
+    {
+      "id": "rtb-final-notice",
+      "title": "Notice: I intend to apply for dispute resolution",
+      "summary": "The last letter before applying to the RTB. Give a final date, and deliver it by a method the RTB accepts.",
+      "source": {
+        "org": "rt-buddy",
+        "adaptedFrom": {
+          "org": "trac",
+          "title": "Termination of Essential Services or Facilities",
+          "url": "https://tenants.bc.ca/wp-content/uploads/2020/05/Termination-of-Essential-Services-or-Facilities.docx"
+        }
+      },
+      "issueTypes": [
+        "repair",
+        "pests",
+        "services",
+        "quiet",
+        "deposit",
+        "entry",
+        "emergency",
+        "other"
+      ],
+      "stage": "final-notice",
+      "formal": true,
+      "subject": "Notice: unresolved problem at {{tenantAddress}}",
+      "fields": [
+        {
+          "key": "problem",
+          "label": "The problem that has not been resolved",
+          "multiline": true,
+          "prefill": "problem"
+        },
+        {
+          "key": "firstReportOn",
+          "label": "Date you first asked in writing",
+          "type": "date",
+          "prefill": "firstReportOn"
+        },
+        {
+          "key": "previousMessages",
+          "label": "Other dates you wrote to the landlord (optional)",
+          "prefill": "laterReportDates",
+          "optional": true
+        },
+        {
+          "key": "deadline",
+          "label": "Final date for it to be corrected",
+          "type": "date",
+          "prefill": "inDays:7"
+        }
+      ],
+      "body": [
+        "This letter serves as written notice that the following problem at my rental unit has not been resolved:",
+        "{{problem}}",
+        "I first asked you in writing to correct it on {{firstReportOn}}.{{#previousMessages}} I also wrote to you about it on {{previousMessages}}.{{/previousMessages}}",
+        "If this problem is not corrected by {{deadline}}, I intend to apply for dispute resolution through the Residential Tenancy Branch (RTB). In addition to requesting an order that you comply with the Residential Tenancy Act, I have the right to ask for monetary compensation, a reduction in rent for the time the problem continues, and recovery of the filing fee.",
+        "I am hopeful that we can resolve this matter without the need for dispute resolution.",
+        "{{#serviceMethod}}I am giving you this letter by {{serviceMethod}} on {{today}}.{{/serviceMethod}}",
+        "For additional information, please contact the Residential Tenancy Branch (gov.bc.ca/landlordtenant) at 604-660-1020 or 1-800-665-8779."
+      ]
+    },
+    {
+      "id": "rtb-confirm-conversation",
+      "title": "Confirming our conversation",
+      "summary": "Turn a phone call or a chat at the door into a written record.",
+      "source": {
+        "org": "rt-buddy"
+      },
+      "issueTypes": [
+        "repair",
+        "pests",
+        "services",
+        "quiet",
+        "deposit",
+        "entry",
+        "emergency",
+        "other"
+      ],
+      "stage": null,
+      "formal": false,
+      "subject": "Confirming our conversation on {{talkedOn}}",
+      "fields": [
+        {
+          "key": "talkedOn",
+          "label": "When you talked",
+          "prefill": "lastCallWhen",
+          "help": "For example: 14 November 2026 at 3:15 p.m., by phone"
+        },
+        {
+          "key": "topic",
+          "label": "What it was about",
+          "prefill": "issueTitle"
+        },
+        {
+          "key": "summary",
+          "label": "What was agreed or said",
+          "multiline": true,
+          "help": "For example: you said a plumber would come on Tuesday morning."
+        }
+      ],
+      "body": [
+        "Thank you for speaking with me on {{talkedOn}}. I am writing to confirm what we discussed about {{topic}}:",
+        "{{summary}}",
+        "If I have misunderstood anything, please let me know in writing."
+      ],
+      "short": "Hi {{landlordName}}, thanks for speaking with me on {{talkedOn}}. To confirm what we discussed about {{topic}}: {{summary}}. If I have misunderstood anything, please let me know in writing. {{tenantName}}"
+    },
+    {
+      "id": "rtb-resolved",
+      "title": "Confirming it is fixed",
+      "summary": "Close the record when the problem is fixed.",
+      "source": {
+        "org": "rt-buddy"
+      },
+      "issueTypes": [
+        "repair",
+        "pests",
+        "services",
+        "quiet",
+        "deposit",
+        "entry",
+        "emergency",
+        "other"
+      ],
+      "stage": "resolved",
+      "formal": false,
+      "subject": "Resolved: {{issueTitle}}",
+      "fields": [
+        {
+          "key": "problem",
+          "label": "The problem",
+          "multiline": true,
+          "prefill": "problem"
+        },
+        {
+          "key": "firstReportOn",
+          "label": "Date you first reported it",
+          "type": "date",
+          "prefill": "firstReportOn"
+        },
+        {
+          "key": "fixedOn",
+          "label": "Date it was fixed",
+          "type": "date",
+          "prefill": "today"
+        },
+        {
+          "key": "outstanding",
+          "label": "Anything still outstanding (optional)",
+          "optional": true
+        }
+      ],
+      "body": [
+        "Thank you. I am confirming that the following problem, which I first reported on {{firstReportOn}}, was resolved on {{fixedOn}}:",
+        "{{problem}}",
+        "{{#outstanding}}The following is still outstanding: {{outstanding}}{{/outstanding}}"
+      ],
+      "short": "Hi {{landlordName}}, confirming that this was resolved on {{fixedOn}}: {{problem}}.{{#outstanding}} Still outstanding: {{outstanding}}.{{/outstanding}} Thank you! {{tenantName}}"
+    },
+    {
+      "id": "rtb-notice-of-proceeding-cover",
+      "title": "Cover letter for the Notice of Dispute Resolution Proceeding",
+      "summary": "Goes with the RTB's Notice of Dispute Resolution Proceeding package when you serve it.",
+      "source": {
+        "org": "rt-buddy"
+      },
+      "issueTypes": [
+        "repair",
+        "pests",
+        "services",
+        "quiet",
+        "deposit",
+        "entry",
+        "emergency",
+        "other"
+      ],
+      "stage": "served",
+      "formal": true,
+      "serviceKind": "disputeApplication",
+      "subject": "RTB file {{fileNumber}}: Notice of Dispute Resolution Proceeding",
+      "fields": [
+        {
+          "key": "fileNumber",
+          "label": "RTB file number",
+          "prefill": "fileNumber"
+        },
+        {
+          "key": "evidenceIncluded",
+          "label": "Evidence enclosed (optional)",
+          "optional": true,
+          "help": "For example: my evidence on a USB drive, with a summary"
+        }
+      ],
+      "body": [
+        "I have applied to the Residential Tenancy Branch (RTB) for dispute resolution. The RTB file number is {{fileNumber}}.",
+        "Enclosed is the Notice of Dispute Resolution Proceeding package from the RTB. It includes the hearing date and how to join the hearing.{{#evidenceIncluded}} Also enclosed: {{evidenceIncluded}}.{{/evidenceIncluded}}",
+        "{{#serviceMethod}}I am serving this package by {{serviceMethod}} on {{today}}.{{/serviceMethod}}",
+        "I remain open to resolving this matter before the hearing."
+      ]
+    }
+  ]
+}
