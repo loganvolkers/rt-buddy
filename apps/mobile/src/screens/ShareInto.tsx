@@ -1,10 +1,10 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { ResolvedSharePayload } from 'expo-sharing';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { type CorrespondenceChannel, type CorrespondenceDirection, type EvidenceKind, type TenancyDetails, addMessage, createCase, guessKind } from '@rt-buddy/core';
 import type { RootStack } from '../App';
-import { parseWhen, plural, timeFromFileName, whenInput } from '../format';
+import { checkPastWhen, plural, timeFromFileName, whenInput } from '../format';
 import { useShareInbox } from '../share-inbox';
 import { caseRoot, caseSecrets, importFile, newCaseId, useCases, useVault } from '../state';
 import { Body, Busy, Button, Card, Choices, Field, Glyph, Heading, Notice, Preview, Screen, Title, useColors } from '../ui';
@@ -50,6 +50,10 @@ export function ShareIntoScreen({ navigation }: NativeStackScreenProps<RootStack
   const [channel, setChannel] = useState<CorrespondenceChannel | null>(null);
   const [when, setWhen] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  // If saving stops part-way (for example the phone is full), a retry must not
+  // add the same items twice or make a second case. Imported files are deleted
+  // from the cache, so they could not be read again anyway.
+  const saved = useRef<{ caseId?: string; done: Set<number> }>({ done: new Set() });
   const [error, setError] = useState<string | null>(null);
 
   // Defaults once the shared items are known: the latest case, a guess at the channel and time.
@@ -68,13 +72,14 @@ export function ShareIntoScreen({ navigation }: NativeStackScreenProps<RootStack
   };
 
   const save = async () => {
-    const at = parseWhen(when ?? '');
-    if (!at) return setError('Write the date and time like 2026-11-14 15:05.');
-    if (target === NEW && !newTitle.trim()) return setError('Give the new problem a short name.');
+    const checked = checkPastWhen(when ?? '');
+    if ('error' in checked) return setError(checked.error);
+    const at = checked.at;
+    if (target === NEW && !newTitle.trim() && !saved.current.caseId) return setError('Give the new problem a short name.');
     setBusy('Saving and signing…');
     setError(null);
     try {
-      let id = target!;
+      let id = saved.current.caseId ?? target!;
       if (id === NEW) {
         id = newCaseId();
         let tenancy: TenancyDetails | undefined;
@@ -82,8 +87,10 @@ export function ShareIntoScreen({ navigation }: NativeStackScreenProps<RootStack
         if (previous) tenancy = (await caseSecrets(vault, previous.id)).tenancy;
         await createCase(vault.fs, caseRoot(id), { title: newTitle, issueType: newType, ...(tenancy ? { tenancy } : {}) }, { key: vault.key });
       }
+      saved.current.caseId = id;
       const correspondence = { direction, channel: channel ?? 'text', counterpart: direction === 'other' ? 'Other' : 'Landlord', at: at.toISOString(), status: direction === 'from-landlord' ? ('received' as const) : ('sent' as const) };
-      for (const item of items) {
+      for (const [n, item] of items.entries()) {
+        if (saved.current.done.has(n)) continue;
         if (item.kind === 'text') {
           await addMessage(vault.fs, caseRoot(id), { direction, channel: correspondence.channel, at, text: item.text ?? '' }, await caseSecrets(vault, id));
         } else {
@@ -91,12 +98,14 @@ export function ShareIntoScreen({ navigation }: NativeStackScreenProps<RootStack
           const kind: EvidenceKind = guessKind(item.name ?? '') === 'photo' ? 'screenshot' : guessKind(item.name ?? '');
           await importFile(vault, id, { uri: item.uri!, name: item.name!, mimeType: item.mimeType ?? null }, { kind, capturedAt: at, correspondence });
         }
+        saved.current.done.add(n);
       }
       // The shared copies sit unencrypted in the app's cache: delete them now.
       share.clearSharedPayloads();
       navigation.reset({ index: 1, routes: [{ name: 'Cases' }, { name: 'Case', params: { id } }] });
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      const done = saved.current.done.size;
+      setError(`${e instanceof Error ? e.message : String(e)}${done ? ` ${plural(done, 'item was', 'items were')} saved; Save again adds the rest.` : ''}`);
       setBusy(null);
     }
   };

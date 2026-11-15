@@ -25,6 +25,8 @@ export interface RtbRules {
 
 export interface ServiceMethodRule {
   label: string;
+  /** How a letter says it, after "by": "registered mail", "attaching it to your door". */
+  phrase: string;
   deemedReceivedDays: number;
   /** Allowed for records in general (RTA s. 88). */
   general: boolean;

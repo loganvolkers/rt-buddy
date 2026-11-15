@@ -13,6 +13,7 @@ import {
   addMessage,
   addReminder,
   createCase,
+  deemedReceivedAt,
   defaultLetters,
   defaultRules,
   emergencyCalls,
@@ -30,7 +31,7 @@ import {
   updateTenancy,
 } from '@rt-buddy/core';
 import type { RootStack } from '../App';
-import { parseWhen, whenInput } from '../format';
+import { checkPastWhen, parseWhen, whenInput } from '../format';
 import { caseRoot, caseSecrets, newCaseId, useCase, useCases, useVault } from '../state';
 import { Body, Busy, Button, Card, Choices, Field, Glyph, Heading, Notice, Preview, Row, Screen, Title, useColors } from '../ui';
 
@@ -44,8 +45,8 @@ export function IssueTypePicker({ value, onChange }: { value: string; onChange: 
       {defaultLetters.issueTypes.map((t) => {
         const on = t.id === value;
         return (
-          <Card key={t.id} label={t.label} onPress={() => onChange(t.id)} tone={on ? 'accent' : undefined}>
-            <View accessibilityState={{ selected: on }} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+          <Card key={t.id} label={t.label} onPress={() => onChange(t.id)} tone={on ? 'accent' : undefined} checked={on}>
+            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
               <Glyph size={28}>{t.glyph}</Glyph>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 17, fontWeight: '700', color: on ? c.accent : c.fg }}>
@@ -214,6 +215,8 @@ export function ComposeScreen({ route, navigation }: NativeStackScreenProps<Root
   const t = templateId ? findTemplate(templateId) : null;
   const methods = useMemo(() => (t?.formal ? serviceMethods(t.serviceKind ?? 'general', secrets?.tenancy) : []), [t, secrets]);
   const [method, setMethod] = useState<string>('registered-mail');
+  // Formal notices count from the day they are delivered, which may be later than today.
+  const [deliverWhen, setDeliverWhen] = useState(whenInput());
 
   // Reload when coming back from the tenancy screen, so new names fill in.
   useFocusEffect(
@@ -232,13 +235,20 @@ export function ComposeScreen({ route, navigation }: NativeStackScreenProps<Root
   if (!manifest || !secrets || !values) return <Screen><Busy label="Loading…" /></Screen>;
 
   const tenancy = secrets.tenancy ?? {};
-  const methodLabel = methods.find((m) => m.id === method)?.label ?? '';
-  const rendered = renderLetter(t, { ...values, serviceMethod: t.formal ? methodLabel.charAt(0).toLowerCase() + methodLabel.slice(1) : '' });
+  const chosen = methods.find((m) => m.id === method && m.allowed);
+  const deliverAt = parseWhen(deliverWhen);
+  const rendered = renderLetter(t, {
+    ...values,
+    serviceMethod: t.formal && chosen ? chosen.phrase : '',
+    deliveredOn: t.formal && deliverAt ? letterDate(deliverAt, manifest.timeZone) : '',
+  });
   const text = version === 'short' && rendered.short ? rendered.short : rendered.letter;
   const needsDetails = !tenancy.tenantName || !tenancy.landlordName;
 
   const send = async (how: SendHow) => {
     if (rendered.missing.length) return setError(`Fill in: ${rendered.missing.join(', ')}.`);
+    if (t.formal && !deliverAt) return setError('Write the delivery date like 2026-11-14 15:05.');
+    if (t.formal && !chosen) return setError('Choose how you will deliver it.');
     setError(null);
     setBusy('Saving a signed copy…');
     try {
@@ -253,6 +263,7 @@ export function ComposeScreen({ route, navigation }: NativeStackScreenProps<Root
           subject: rendered.subject,
           templateId: t.id,
           status: 'draft-sent',
+          ...(t.formal && deliverAt ? { at: deliverAt } : {}),
           ...(t.formal && (how === 'letter' || (how === 'email' && method === 'email-for-service')) ? { serviceMethod: how === 'email' ? 'email-for-service' : method } : {}),
         },
         secrets,
@@ -327,9 +338,10 @@ export function ComposeScreen({ route, navigation }: NativeStackScreenProps<Root
                 Email: {m.reason}
               </Body>
             ))}
-          {methods.find((m) => m.id === method) ? (
+          <Field label="When will you deliver it?" help="Year-month-day and time, for example 2026-11-14 15:05" value={deliverWhen} onChangeText={setDeliverWhen} />
+          {chosen && deliverAt ? (
             <Body muted small>
-              Counts as received {methods.find((m) => m.id === method)!.deemedReceivedDays === 0 ? 'the same day' : `on ${letterDate(new Date(Date.now() + methods.find((m) => m.id === method)!.deemedReceivedDays * 86_400_000), manifest.timeZone)}`}, unless it arrives sooner.
+              Counts as received {chosen.deemedReceivedDays === 0 ? `on ${letterDate(deliverAt, manifest.timeZone)}` : `on ${letterDate(deemedReceivedAt(chosen.id, deliverAt)!, manifest.timeZone)}`}, unless it arrives sooner.
             </Body>
           ) : null}
         </>
@@ -404,8 +416,9 @@ export function LogMessageScreen({ route, navigation }: NativeStackScreenProps<R
 
   const save = async () => {
     if (!text.trim()) return setError('Type or paste the message first.');
-    const at = parseWhen(when);
-    if (!at) return setError('Write the date and time like 2026-11-14 15:05.');
+    const checked = checkPastWhen(when);
+    if ('error' in checked) return setError(checked.error);
+    const at = checked.at;
     setBusy(true);
     try {
       const item = await addMessage(vault.fs, caseRoot(id), { direction, channel, at, text }, await caseSecrets(vault, id));
@@ -443,8 +456,9 @@ export function LogCallScreen({ route, navigation }: NativeStackScreenProps<Root
   const needed = defaultRules.service?.emergencyRepairCallAttempts ?? 2;
 
   const save = async () => {
-    const at = parseWhen(when);
-    if (!at) return setError('Write the date and time like 2026-11-14 15:05.');
+    const checked = checkPastWhen(when);
+    if ('error' in checked) return setError(checked.error);
+    const at = checked.at;
     setBusy(true);
     try {
       const em = isEmergency === 'yes' && direction === 'to-landlord';

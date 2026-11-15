@@ -326,14 +326,28 @@ export function Chip({ children, tone = 'neutral' }: { children: ReactNode; tone
   return <Text style={[styles.badge, { color: look.fg, backgroundColor: look.bg }]}>{children}</Text>;
 }
 
-export function Card({ children, onPress, label, tone }: { children: ReactNode; onPress?: () => void; label?: string; tone?: 'accent' | 'ok' }) {
+export function Card({
+  children,
+  onPress,
+  label,
+  tone,
+  checked,
+}: {
+  children: ReactNode;
+  onPress?: () => void;
+  label?: string;
+  tone?: 'accent' | 'ok';
+  /** Makes a tappable card one choice in a group (a radio button), selected or not. */
+  checked?: boolean;
+}) {
   const c = useColors();
   const tint = tone === 'accent' ? { backgroundColor: c.accentSoft, borderColor: c.accentSoft } : tone === 'ok' ? { backgroundColor: c.okSoft, borderColor: c.okSoft } : { backgroundColor: c.card, borderColor: c.line };
   const style = [styles.card, tint];
   if (!onPress) return <View style={style}>{children}</View>;
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={checked === undefined ? 'button' : 'radio'}
+      {...(checked === undefined ? {} : { 'aria-checked': checked })}
       {...(label ? { accessibilityLabel: label } : {})}
       onPress={onPress}
       style={({ pressed }) => [...style, pressed ? { borderColor: c.accent, transform: [{ scale: 0.99 }] } : null]}

@@ -99,7 +99,8 @@
         "url": "https://tenants.bc.ca/wp-content/uploads/2020/05/Repairs-and-Maintenance.docx",
         "changes": [
           "Added an optional sentence about attached photos."
-        ]
+        ],
+        "textSha256": "31359eab9b4b31e175e288a3df84a4437234cd95dbf147f83c50a9178280e4f7"
       },
       "issueTypes": [
         "repair"
@@ -146,7 +147,8 @@
       "source": {
         "org": "trac",
         "title": "Bedbugs and Other Infestations",
-        "url": "https://tenants.bc.ca/wp-content/uploads/2020/05/Bedbugs-and-Other-Rodents.docx"
+        "url": "https://tenants.bc.ca/wp-content/uploads/2020/05/Bedbugs-and-Other-Rodents.docx",
+        "textSha256": "71af434b590f5095e77ed16261a752a51f69dda22e2091ee8fd01a42cd0ec5d5"
       },
       "issueTypes": [
         "pests"
@@ -179,7 +181,8 @@
       "source": {
         "org": "trac",
         "title": "Termination of Essential Services or Facilities",
-        "url": "https://tenants.bc.ca/wp-content/uploads/2020/05/Termination-of-Essential-Services-or-Facilities.docx"
+        "url": "https://tenants.bc.ca/wp-content/uploads/2020/05/Termination-of-Essential-Services-or-Facilities.docx",
+        "textSha256": "7b99ff3a9335f8c4d7ac96af46a81ce094f4e072efafc3a0943d0e31896aad19"
       },
       "issueTypes": [
         "services"
@@ -221,7 +224,8 @@
       "source": {
         "org": "trac",
         "title": "Landlord Entry Restricted",
-        "url": "https://tenants.bc.ca/wp-content/uploads/2020/05/Landlord-Entry-Restricted.docx"
+        "url": "https://tenants.bc.ca/wp-content/uploads/2020/05/Landlord-Entry-Restricted.docx",
+        "textSha256": "cda9d8ed4d44f683ac2bc97eed70fcfae2c1034fbc7153ff69fef3d4b1ce589b"
       },
       "issueTypes": [
         "entry"
@@ -256,7 +260,8 @@
       "source": {
         "org": "trac",
         "title": "Loss of Quiet Enjoyment",
-        "url": "https://tenants.bc.ca/wp-content/uploads/2020/05/Loss-of-Quiet-Enjoyment.docx"
+        "url": "https://tenants.bc.ca/wp-content/uploads/2020/05/Loss-of-Quiet-Enjoyment.docx",
+        "textSha256": "2e66746f1bee8fd60441c4e6983645f5be64de32c5656250a011b328ebdc1267"
       },
       "issueTypes": [
         "quiet"
@@ -289,7 +294,8 @@
       "source": {
         "org": "trac",
         "title": "Reimbursement for Emergency Repairs",
-        "url": "https://tenants.bc.ca/wp-content/uploads/2020/05/Reimbursement-for-Emergency-Repairs.docx"
+        "url": "https://tenants.bc.ca/wp-content/uploads/2020/05/Reimbursement-for-Emergency-Repairs.docx",
+        "textSha256": "88b886e1f42dc62c792a0f088e1a2e8b488e5c10d1a060fcf92be8f7d10dc354"
       },
       "issueTypes": [
         "emergency"
@@ -355,7 +361,8 @@
         "url": "https://tenants.bc.ca/wp-content/uploads/2020/05/Return-of-Security-Pet-Damage-Deposit.docx",
         "changes": [
           "Fixed a typo: “The letter serves” to “This letter serves”."
-        ]
+        ],
+        "textSha256": "5530ecc3785dc6235301795f2f1f3dd9ac9854f08431efc20b28e71144732f9d"
       },
       "issueTypes": [
         "deposit"
@@ -540,7 +547,7 @@
         "I first asked you in writing to correct it on {{firstReportOn}}.{{#previousMessages}} I also wrote to you about it on {{previousMessages}}.{{/previousMessages}}",
         "If this problem is not corrected by {{deadline}}, I intend to apply for dispute resolution through the Residential Tenancy Branch (RTB). In addition to requesting an order that you comply with the Residential Tenancy Act, I have the right to ask for monetary compensation, a reduction in rent for the time the problem continues, and recovery of the filing fee.",
         "I am hopeful that we can resolve this matter without the need for dispute resolution.",
-        "{{#serviceMethod}}I am giving you this letter by {{serviceMethod}} on {{today}}.{{/serviceMethod}}",
+        "{{#serviceMethod}}I am giving you this letter by {{serviceMethod}} on {{deliveredOn}}.{{/serviceMethod}}",
         "For additional information, please contact the Residential Tenancy Branch (gov.bc.ca/landlordtenant) at 604-660-1020 or 1-800-665-8779."
       ]
     },
@@ -679,7 +686,7 @@
       "body": [
         "I have applied to the Residential Tenancy Branch (RTB) for dispute resolution. The RTB file number is {{fileNumber}}.",
         "Enclosed is the Notice of Dispute Resolution Proceeding package from the RTB. It includes the hearing date and how to join the hearing.{{#evidenceIncluded}} Also enclosed: {{evidenceIncluded}}.{{/evidenceIncluded}}",
-        "{{#serviceMethod}}I am serving this package by {{serviceMethod}} on {{today}}.{{/serviceMethod}}",
+        "{{#serviceMethod}}I am serving this package by {{serviceMethod}} on {{deliveredOn}}.{{/serviceMethod}}",
         "I remain open to resolving this matter before the hearing."
       ]
     }

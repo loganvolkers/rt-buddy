@@ -1,0 +1,30 @@
+appId: ca.rtbuddy
+name: share-text-into
+tags:
+  - share-intent
+---
+# e2e/before/share-text-into.sh opens RT Buddy with an Android share (SEND,
+# text/plain), as Messages or Gmail would. No launchApp here: that would drop
+# the shared text. The flow files the message into a new problem.
+- runFlow: subflows/dismiss-system-dialogs.yaml
+- extendedWaitUntil:
+    visible: "Add to RT Buddy"
+    timeout: 60000
+- assertVisible: ".*not fixing the heater this month.*"
+- scrollUntilVisible:
+    element:
+      id: field-name-for-this-problem
+- tapOn:
+    id: field-name-for-this-problem
+- inputText: "Heater broken"
+- runFlow: subflows/blur-fields.yaml
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: button-save-to-rt-buddy
+- extendedWaitUntil:
+    visible: "Add evidence"
+    timeout: 30000
+- scrollUntilVisible:
+    element: ".*From landlord"
+    timeout: 30000

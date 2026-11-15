@@ -1,7 +1,7 @@
 import { DarkTheme, DefaultTheme, type InitialState, NavigationContainer, type NavigationContainerRefWithCurrent, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AudioScreen, NoteScreen } from './screens/Capture';
@@ -14,7 +14,7 @@ import { ComposeScreen, LogCallScreen, LogMessageScreen, NewIssueScreen, Tenancy
 import { ShareIntoScreen } from './screens/ShareInto';
 import { AboutScreen, BackupScreen, RtbDetailsScreen } from './screens/Settings';
 import { useShareInbox } from './share-inbox';
-import { VaultProvider } from './state';
+import { VaultProvider, useVault } from './state';
 import type { Vault } from './vault';
 import { Busy, Screen, useColors } from './ui';
 
@@ -42,6 +42,14 @@ export type RootStack = {
 function ShareListener({ navigation, ready }: { navigation: NavigationContainerRefWithCurrent<RootStack>; ready: boolean }) {
   // Each share produces a new payload list (the same length or not), so react to the list itself.
   const { sharedPayloads } = useShareInbox();
+  const vault = useVault();
+  const swept = useRef(false);
+  useEffect(() => {
+    // At start-up with nothing being shared, any shared files left in the cache were never saved.
+    if (swept.current) return;
+    swept.current = true;
+    if (sharedPayloads.length === 0) vault.sweepSharedCache?.();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!ready || sharedPayloads.length === 0) return;
     if (navigation.getCurrentRoute()?.name !== 'ShareInto') navigation.navigate('ShareInto');

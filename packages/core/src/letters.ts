@@ -25,6 +25,8 @@ export interface LetterSource {
   url?: string;
   /** Every change made to the organisation's wording, apart from filling in its blanks. */
   changes?: string[];
+  /** SHA-256 of the original letter's text when it was copied (see scripts/check-trac-letters.mjs). */
+  textSha256?: string;
   adaptedFrom?: LetterSource;
 }
 
@@ -89,6 +91,7 @@ export const COMMON_FIELDS: Record<string, string> = {
   landlordAddress: "Landlord's address",
   issueTitle: 'The problem',
   serviceMethod: 'How you are delivering it',
+  deliveredOn: 'Date you deliver it',
 };
 
 const PLACEHOLDER = /\{\{([#/]?)([A-Za-z0-9]+)\}\}/g;
@@ -167,7 +170,7 @@ export function renderLetter(t: LetterTemplate, values: Record<string, string | 
   for (const text of [set.letter.header, set.letter.footer, t.subject]) track(text);
   const letter = [fillPlaceholders(set.letter.header, v, blank), ...paragraphs, fillPlaceholders(set.letter.footer, v, blank)].join('\n\n');
   const optional = new Set(t.fields.filter((f) => f.optional).map((f) => f.key));
-  const missing = [...used].filter((k) => !optional.has(k) && k !== 'serviceMethod' && !v[k]?.trim()).map((k) => fieldLabel(t, k));
+  const missing = [...used].filter((k) => !optional.has(k) && k !== 'serviceMethod' && k !== 'deliveredOn' && !v[k]?.trim()).map((k) => fieldLabel(t, k));
   const source = set.sources[t.source.org];
   const attribution =
     t.source.org === 'trac' ? `${source?.attribution ?? 'Wording from TRAC.'} Original: “${t.source.title ?? t.title}”, ${t.source.url ?? source?.url ?? ''}`.trim() : (source?.attribution ?? '');

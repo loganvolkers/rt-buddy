@@ -1,10 +1,11 @@
 import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
-import { Linking } from 'react-native';
+import { Linking, Share } from 'react-native';
 import { type CaseManifest, loadCase, readText, unlockCase, verifyCase } from '@rt-buddy/core';
 import { CASES_DIR } from '../src/vault';
 import { makeTestVault, nav, renderApp } from './harness';
+import { seedIssueCase } from '../src/testing/memory-vault';
 
 const user = userEvent.setup({ advanceTimers: undefined });
 const incoming = (Sharing as unknown as { __incoming: { payloads: unknown[]; resolved: unknown[] } }).__incoming;
@@ -17,7 +18,8 @@ async function onlyCase(vault: ReturnType<typeof makeTestVault>['vault']): Promi
 
 async function startProblem(type: string, title: string, detail = '') {
   await user.press(await screen.findByRole('button', { name: "Something's wrong" }));
-  await user.press(await screen.findByRole('button', { name: type }));
+  await user.press(await screen.findByRole('radio', { name: type }));
+  expect(screen.getByRole('radio', { name: type })).toBeChecked();
   await user.type(screen.getByLabelText('Name for this problem'), title);
   if (detail) await user.type(screen.getByLabelText('What is happening? (optional)'), detail);
   await user.press(screen.getByRole('button', { name: 'Start' }));
@@ -232,5 +234,164 @@ describe('sharing into RT Buddy', () => {
     expect(sent.correspondence!.status).toBe('sent');
     expect(proof.correspondence).toMatchObject({ proofOf: sent.id, direction: 'to-landlord' });
     expect(screen.queryByText(/go out\?/)).toBeNull();
+  });
+});
+
+describe('formal notices and later stages', () => {
+  test('a final notice printed for delivery: PDF to the share sheet, with the delivery date and deemed receipt recorded', async () => {
+    const seed = await seedIssueCase();
+    await renderApp(seed.vault);
+    await user.press(await screen.findByRole('button', { name: 'Open case Bathroom sink leaking' }));
+    await user.press(await screen.findByRole('button', { name: 'Write to your landlord' }));
+    await user.press(await screen.findByRole('button', { name: 'Use letter: Notice: I intend to apply for dispute resolution' }));
+    await user.press(await screen.findByRole('radio', { name: "Attached to the landlord's door" }));
+    const when = screen.getByLabelText('When will you deliver it?');
+    await user.clear(when);
+    await user.type(when, '2026-11-20 12:00');
+    expect(await screen.findByText(/Counts as received on November 23, 2026/)).toBeOnTheScreen();
+    const preview = screen.getByLabelText(/^Letter preview: /).props.accessibilityLabel as string;
+    expect(preview).toContain('I am giving you this letter by attaching it to your door on November 20, 2026.');
+    expect(preview).toContain('I first asked you in writing to correct it on February 10, 2024.');
+
+    await user.press(screen.getByRole('button', { name: 'Print or deliver it myself' }));
+    await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledWith(expect.stringMatching(/\.pdf$/), expect.objectContaining({ mimeType: 'application/pdf' })));
+    expect(Linking.openURL).not.toHaveBeenCalled();
+    await screen.findByText('FINAL NOTICE GIVEN');
+    const m = await loadCase(seed.vault.fs, `${CASES_DIR}/${seed.caseId}`);
+    const notice = m.items.find((i) => i.correspondence?.template?.id === 'rtb-final-notice')!;
+    expect(notice.correspondence).toMatchObject({ channel: 'letter', serviceMethod: 'door', status: 'draft-sent' });
+    const at = new Date(notice.correspondence!.at);
+    expect([at.getFullYear(), at.getMonth(), at.getDate(), at.getHours()]).toEqual([2026, 10, 20, 12]);
+    expect(Date.parse(notice.correspondence!.deemedReceivedAt!) - at.getTime()).toBe(3 * 86_400_000);
+  });
+
+  test('if no email app answers, the share sheet is offered instead', async () => {
+    const seed = await seedIssueCase();
+    (Linking.openURL as jest.Mock).mockRejectedValueOnce(new Error('No activity found'));
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
+    await renderApp(seed.vault);
+    await user.press(await screen.findByRole('button', { name: 'Open case Bathroom sink leaking' }));
+    await user.press(await screen.findByRole('button', { name: 'Send a follow-up' }));
+    await user.press(await screen.findByRole('button', { name: 'Send by email' }));
+    await waitFor(() => expect(share).toHaveBeenCalledWith(expect.objectContaining({ title: 'Follow-up: Bathroom sink leaking', message: expect.stringContaining('I am following up on my written request of February 10, 2024') })));
+    expect(await screen.findByText('FOLLOWED UP')).toBeOnTheScreen();
+  });
+
+  test('"It has been fixed" sends a confirmation, resolves the problem and clears check-ins; it can be reopened', async () => {
+    const seed = await seedIssueCase();
+    await renderApp(seed.vault);
+    await user.press(await screen.findByRole('button', { name: 'Open case Bathroom sink leaking' }));
+    await user.press(await screen.findByRole('button', { name: 'It has been fixed' }));
+    await user.press(await screen.findByRole('button', { name: 'Send by email' }));
+    expect(await screen.findByText('RESOLVED')).toBeOnTheScreen();
+    let m = await loadCase(seed.vault.fs, `${CASES_DIR}/${seed.caseId}`);
+    expect(m.issue!.stage).toBe('resolved');
+    expect(m.issue!.reminders.every((r) => r.done)).toBe(true);
+    expect(screen.queryByText(/⏰/)).toBeNull();
+    await user.press(screen.getByRole('button', { name: 'It came back: reopen' }));
+    await waitFor(async () => expect((await loadCase(seed.vault.fs, `${CASES_DIR}/${seed.caseId}`)).issue!.stage).toBe('reported'));
+    m = await loadCase(seed.vault.fs, `${CASES_DIR}/${seed.caseId}`);
+    expect(m.issue!.stageHistory.map((s) => s.stage)).toEqual(['capture', 'reported', 'resolved', 'reported']);
+  });
+
+  test('after the final notice: applied, then served, then the evidence package', async () => {
+    const seed = await seedIssueCase({ stage: 'final-notice' });
+    await renderApp(seed.vault);
+    await user.press(await screen.findByRole('button', { name: 'Open case Bathroom sink leaking' }));
+    expect(await screen.findByText(/Keep paying your full rent/)).toBeOnTheScreen();
+    expect(screen.getByText(/604-255-0546/)).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'I have applied to the RTB' }));
+    expect(await screen.findByText('Serve the Notice of Dispute Resolution Proceeding')).toBeOnTheScreen();
+    expect(screen.getByText(/within 3 days .*\(1 day for an expedited hearing\).*RTB-55/)).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'I have served it' }));
+    expect(await screen.findByText(/at least 14 days before the hearing/)).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Make the evidence package' }));
+    expect(await screen.findByText('Evidence package')).toBeOnTheScreen();
+  });
+
+  test('a due check-in shows on the case list and the case, and Done clears it', async () => {
+    const seed = await seedIssueCase();
+    await renderApp(seed.vault);
+    expect(await screen.findByText('⏰ Check in with your landlord today')).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Open case Bathroom sink leaking' }));
+    await user.press(await screen.findByRole('button', { name: 'Done' }));
+    await waitFor(async () => expect((await loadCase(seed.vault.fs, `${CASES_DIR}/${seed.caseId}`)).issue!.reminders[0]!.done).toBe(true));
+    expect(screen.queryByText(/⏰ Check in:/)).toBeNull();
+  });
+});
+
+describe('sharing, more cases', () => {
+  const text = (value: string, shareType = 'text', extra: object = {}) => ({ value, shareType, contentUri: null, contentType: 'text', contentMimeType: 'text/plain', originalName: null, contentSize: null, ...extra });
+
+  test('into an existing problem; WhatsApp exports are recognised', async () => {
+    const seed = await seedIssueCase();
+    const chat = '[2026-11-14, 9:30:12] Pat Landlord: The plumber is booked for Tuesday.';
+    incoming.payloads = [{ value: chat, shareType: 'text' }];
+    incoming.resolved = [text(chat)];
+    await renderApp(seed.vault);
+    expect(await screen.findByText('Add to RT Buddy')).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'WhatsApp' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Bathroom sink leaking' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Text' })).not.toBeChecked();
+    await user.press(screen.getByRole('button', { name: 'Save to RT Buddy' }));
+    expect(await screen.findByText('Add evidence')).toBeOnTheScreen();
+    const m = await loadCase(seed.vault.fs, `${CASES_DIR}/${seed.caseId}`);
+    expect(m.items.at(-1)).toMatchObject({ kind: 'message', correspondence: { channel: 'whatsapp', direction: 'from-landlord' } });
+    expect(await seed.vault.fs.list(CASES_DIR)).toHaveLength(1);
+  });
+
+  test('a shared web link comes with a warning that links alone are not evidence', async () => {
+    const { vault } = makeTestVault();
+    incoming.payloads = [{ value: 'https://example.test/listing', shareType: 'url' }];
+    incoming.resolved = [text('https://example.test/listing', 'url', { contentType: 'website', contentUri: 'https://example.test/listing' })];
+    await renderApp(vault);
+    expect(await screen.findByText(/A web link on its own is not accepted as RTB evidence/)).toBeOnTheScreen();
+  });
+
+  test('if saving stops part-way, Save again adds only the rest, into the same new case', async () => {
+    const { vault, external } = makeTestVault();
+    await external.writeFile('/cache/expo-sharing/a/one.png', new Uint8Array(50).fill(1));
+    const file = (name: string) => ({ value: `file:///cache/expo-sharing/a/${name}`, shareType: 'image', contentUri: `file:///cache/expo-sharing/a/${name}`, contentType: 'image', contentMimeType: 'image/png', originalName: name, contentSize: 50 });
+    incoming.payloads = [{ value: 'one' }, { value: 'two' }];
+    incoming.resolved = [file('one.png'), file('two.png')];
+    await renderApp(vault);
+    await user.type(await screen.findByLabelText('Name for this problem'), 'Shared twice');
+    await user.press(screen.getByRole('button', { name: 'Save to RT Buddy' }));
+    expect(await screen.findByText(/1 item was saved; Save again adds the rest\./)).toBeOnTheScreen();
+    await external.writeFile('/cache/expo-sharing/a/two.png', new Uint8Array(50).fill(2));
+    await user.press(screen.getByRole('button', { name: 'Save to RT Buddy' }));
+    expect(await screen.findByText('Add evidence')).toBeOnTheScreen();
+    const ids = await vault.fs.list(CASES_DIR);
+    expect(ids).toHaveLength(1);
+    expect((await loadCase(vault.fs, `${CASES_DIR}/${ids[0]}`)).items.map((i) => i.original.originalName)).toEqual(['one.png', 'two.png']);
+  });
+
+  test('leftover shared files are swept at start-up', async () => {
+    const a = makeTestVault();
+    await renderApp(a.vault);
+    await screen.findByText('Your cases');
+    expect(a.sweeps.count).toBe(1);
+  });
+
+  test('nothing is swept while something is being shared', async () => {
+    const b = makeTestVault();
+    incoming.payloads = [{ value: 'hi', shareType: 'text' }];
+    incoming.resolved = [text('hi')];
+    await renderApp(b.vault);
+    await screen.findByText('Add to RT Buddy');
+    expect(b.sweeps.count).toBe(0);
+  });
+
+  test('a message time in the future is refused', async () => {
+    const { vault } = makeTestVault();
+    await renderApp(vault);
+    await startProblem('Something needs repair', 'Heater broken');
+    await user.press(screen.getByRole('button', { name: 'Log a message' }));
+    const when = await screen.findByLabelText('When was it sent?');
+    await user.clear(when);
+    await user.type(when, '2099-01-01 10:00');
+    await user.type(screen.getByLabelText('Message'), 'Hello');
+    await user.press(screen.getByRole('button', { name: 'Save message' }));
+    expect(await screen.findByText('That time is in the future. Check the date and time.')).toBeOnTheScreen();
   });
 });

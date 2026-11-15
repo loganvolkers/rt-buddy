@@ -107,3 +107,14 @@ export function timeFromFileName(name: string): Date | null {
   const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6]));
   return Number.isNaN(d.getTime()) || d.getMonth() !== Number(m[2]) - 1 ? null : d;
 }
+
+/**
+ * Check a "when was it sent" field: a real date and time, and not in the
+ * future (a future time is almost always a typo). Returns the date or a message.
+ */
+export function checkPastWhen(text: string, now: Date = new Date()): { at: Date } | { error: string } {
+  const at = parseWhen(text);
+  if (!at) return { error: 'Write the date and time like 2026-11-14 15:05.' };
+  if (at.getTime() > now.getTime() + 10 * 60_000) return { error: 'That time is in the future. Check the date and time.' };
+  return { at };
+}

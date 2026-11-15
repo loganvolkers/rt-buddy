@@ -10,7 +10,9 @@ The letters whose `source.org` is `"trac"` reproduce the template letters publis
 - RT Buddy uses it **with attribution**. The app names TRAC and links to the original letter wherever a TRAC letter is shown, and in the correspondence log of an evidence package.
 - TRAC's "Insert …" blanks are replaced by `{{placeholders}}`. Every other change is listed in that template's `source.changes`. Keep the text as TRAC published it, so that TRAC can recognise and update its own letters.
 - TRAC's disclaimer applies: *"Since these letters can be edited, TRAC is not responsible for any consequences that arise from their use."*
-- **Open item:** TRAC's site gives no explicit licence for reuse. Written permission from TRAC is still to be requested, and that conversation fits the plan to offer RT Buddy to TRAC. If TRAC asks for the wording to be removed or changed, do that first.
+- Only the `body` paragraphs are TRAC's. Each template's `subject`, `short` (text-message version), field labels and help are RT Buddy's.
+- `source.textSha256` is the SHA-256 of TRAC's original letter text. `node scripts/check-trac-letters.mjs` downloads TRAC's current letters, confirms every piece of our wording appears in them (apart from the listed changes), and reports any letter TRAC has updated since. It needs network access, so it is not part of `pnpm check`. Run it before each release. Offline, a core test fingerprints the TRAC paragraphs, so they can't change without someone noticing.
+- **Open item:** TRAC's site gives no explicit licence for reuse. Written permission from TRAC is still to be requested (a draft is in `docs/proposals/trac-permission-request.md`), and that conversation fits the plan to offer RT Buddy to TRAC. If TRAC asks for the wording to be removed or changed, do that first.
 
 ## RT Buddy wording (`source.org: "rt-buddy"`)
 

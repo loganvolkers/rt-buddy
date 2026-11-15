@@ -218,3 +218,19 @@ Each phase changes visible text on shared screens (Cases, Case), so per `AGENTS.
 1. **Template review:** ask TRAC whether we may adapt their letters, or have someone review ours against the RTA. Until then, `reviewedAt: null` and a visible "draft wording" note.
 2. **One case per issue**, or one tenancy holding several issues? This proposal assumes one case per issue (as now), with *My tenancy* copied into new cases.
 3. **Network allowlist:** gov.bc.ca and tenants.bc.ca were unreachable here, as before (`reviewedAt` is null in the rules file for the same reason). A human or a session with access should check every legal point marked above.
+
+## Release checklist (manual)
+
+Automated: `pnpm check` (core, screen and unit tests, flow selectors), the Android workflow (including `problem-and-reply` and `share-text-into` on an emulator), and Storybook (render, axe, screenshots). Before releasing, also:
+
+1. **TRAC wording:** run `node scripts/check-trac-letters.mjs`. In a proxied environment, set `NODE_USE_ENV_PROXY=1`. Every letter should show ✓.
+2. **TRAC permission:** sent and recorded in `packages/core/templates/NOTICE.md` (draft: `trac-permission-request.md`).
+3. **Content review:** a tenant advocate or lawyer has read every letter and the in-app guidance; set `reviewedAt` in the letters and rules files.
+4. **Sharing on a real phone** (the emulator flow covers text only):
+   - Gmail: ⋮ → Print → Save as PDF → Share → RT Buddy. The PDF arrives as a document.
+   - Google Messages: long-press a message → Share → RT Buddy. The text arrives as a message.
+   - WhatsApp: chat → ⋮ → More → Export chat, with and without media. The `.txt` and media arrive and the channel shows WhatsApp.
+   - A screenshot from the screenshot preview → Share. The time comes from the file name.
+   - Close RT Buddy from the share screen without saving, open it again, and check nothing is left over.
+5. **Sending on a real phone:** email opens with the subject and the letter; a text opens the SMS app with the short version; "Print or deliver it myself" opens the share sheet with a PDF that prints.
+6. **Screenshots:** after the last UI change, add the `update-screenshots` label on the PR and review the new images.

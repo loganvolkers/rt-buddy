@@ -37,6 +37,7 @@ export function createMemoryVault() {
   const external = new MemoryFileSystem();
   const net = new FakeCalendarNetwork(TEST_CALENDARS);
   const discarded: string[] = [];
+  const sweeps = { count: 0 };
   const vault: Vault = {
     fs: new EncryptedFileSystem(disk, key),
     key,
@@ -48,8 +49,11 @@ export function createMemoryVault() {
     discardExternal: (uri) => {
       discarded.push(uri);
     },
+    sweepSharedCache: () => {
+      sweeps.count++;
+    },
   };
-  return { vault, disk, external, net, discarded };
+  return { vault, disk, external, net, discarded, sweeps };
 }
 
 async function* jpeg(base64: string) {

@@ -139,6 +139,8 @@ export function suggestedCheckIn(m: CaseManifest, from: Date = new Date(), lette
 export interface ServiceMethodOption {
   id: string;
   label: string;
+  /** For the letter: "I am giving you this letter by <phrase>". */
+  phrase: string;
   deemedReceivedDays: number;
   /** False when this record cannot be served this way, or the landlord gave no address for service. */
   allowed: boolean;
@@ -163,7 +165,7 @@ export function serviceMethods(kind: 'general' | 'disputeApplication', tenancy: 
       allowed = false;
       reason = 'Only if the landlord gave a fax number for service.';
     }
-    return { id, label: m.label, deemedReceivedDays: m.deemedReceivedDays, allowed, ...(reason ? { reason } : {}) };
+    return { id, label: m.label, phrase: m.phrase, deemedReceivedDays: m.deemedReceivedDays, allowed, ...(reason ? { reason } : {}) };
   });
 }
 
@@ -172,6 +174,11 @@ export function deemedReceivedAt(methodId: string, servedAt: Date | string, rule
   const m = serviceRules(rules).methods[methodId];
   if (!m) return undefined;
   return new Date(new Date(servedAt).getTime() + m.deemedReceivedDays * 86_400_000).toISOString();
+}
+
+export function serviceMethodPhrase(methodId: string | undefined, rules: RtbRules = defaultRules): string {
+  if (!methodId) return '';
+  return serviceRules(rules).methods[methodId]?.phrase ?? methodId;
 }
 
 export function serviceMethodLabel(methodId: string | undefined, rules: RtbRules = defaultRules): string {

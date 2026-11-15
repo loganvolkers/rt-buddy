@@ -113,6 +113,10 @@ A green `pnpm check` plus a green **Android** workflow (Speedrun on the emulator
 
 Pull-request Android runs skip the `slow`-tagged on-device self-test (scrypt). That flow still runs on `main`, schedule, and manual workflow_dispatch. To run one flow locally while iterating: `speedrun test apps/mobile/.maestro/capture-and-export.yaml`.
 
+## Flows that start from a share
+
+A real share starts when another app sends RT Buddy an Android intent, which a flow can't do itself. So a flow with a script in `apps/mobile/e2e/before/<flow>.sh` gets that script run first by `e2e/run.sh`, and the flow has no `launchApp`. `share-text-into` works this way: `adb` sends a `SEND` intent with text, as Messages or Gmail would. That tests the intent filter, `expo-sharing`'s hand-off and the save path on a real build. These flows carry the tag `share-intent`. In a run of the whole folder they are left out of the main run and run one by one after it. Sharing images and files from other apps still needs a check on a real phone (see the release checklist in `docs/proposals/correspondence-log.md`).
+
 ## Iterating on emulator flows
 
 An Android run used to cost about 35 minutes per push (20 to build the APK, 15 for the flows in a row), and cloud agent sessions have no emulator, so fixing a flow by trial and error could take a day. Now:
