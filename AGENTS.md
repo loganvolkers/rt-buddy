@@ -39,3 +39,4 @@ Lasting lessons from the board. Keep each to one line with a link.
 - On Android, Back first closes the soft keyboard and only then leaves the screen. `Button` closes the keyboard on press so one `back` works after Save; don't remove that. (#6)
 - Pull-request APKs are built without R8 to save 5+ minutes; `main` and the nightly run build with R8. A flow that passes on the PR but fails on `main` is likely a missing R8 keep rule. (#11)
 - `actions/cache` keys can't contain commas, so don't put a comma-separated ABI list in a key. (#11)
+- Hoisted `node_modules` makes root `cookie@0.4` (via old Sentry) break Astro 7 prerender (`parseCookie`). Keep `pnpm.overrides.cookie` at `2.0.2`.

@@ -1,0 +1,59 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PhonePreview from '../components/PhonePreview.astro';
+---
+
+<BaseLayout title="RT Buddy" path="/">
+  <section class="hero wrap">
+    <div>
+      <h1 class="hero__brand">RT Buddy</h1>
+      <p class="hero__lede">Evidence you can stand behind at the RTB.</p>
+      <p class="hero__support">
+        Free tools for British Columbia tenants to collect, seal, and package dispute evidence —
+        on your device, with no account and no upload to us.
+      </p>
+      <div class="btn-row hero__actions">
+        <a class="btn btn--primary" href="/download">Download</a>
+        <a class="btn btn--ghost" href="/docs">Read the docs</a>
+      </div>
+    </div>
+    <PhonePreview />
+  </section>
+
+  <section class="section section--tight wrap">
+    <h2 class="section__title">How it works</h2>
+    <p class="section__support">
+      Each file gets a fingerprint, a signed record, and an optional Bitcoin-anchored timestamp.
+      When you are ready, export a package that follows Residential Tenancy Branch rules.
+    </p>
+    <div class="steps">
+      <article class="step">
+        <h3>Capture</h3>
+        <p>Add photos, video, audio, documents, or notes. Originals stay on your phone or computer.</p>
+      </article>
+      <article class="step">
+        <h3>Seal</h3>
+        <p>
+          RT Buddy signs a record of each file and can timestamp it with OpenTimestamps so anyone can
+          check it later.
+        </p>
+      </article>
+      <article class="step">
+        <h3>Package</h3>
+        <p>
+          Export numbered files, a Digital Evidence Details summary, and a verification appendix for
+          USB or the Dispute Access Site.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section wrap">
+    <p class="disclaimer">
+      RT Buddy helps you follow the RTB's evidence procedure. It does not give legal advice. For help
+      with your situation, contact the{' '}
+      <a href="https://tenants.bc.ca/" rel="noopener noreferrer">Tenant Resource &amp; Advisory Centre (TRAC)</a>
+      {' '}or a lawyer.
+    </p>
+  </section>
+</BaseLayout>

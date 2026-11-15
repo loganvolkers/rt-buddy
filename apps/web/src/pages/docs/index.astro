@@ -1,0 +1,30 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const docs = (await getCollection('docs')).sort((a, b) => a.data.order - b.data.order);
+---
+
+<BaseLayout
+  title="Docs"
+  description="Guides for installing RT Buddy, understanding privacy, verifying proofs, and using the CLI."
+  path="/docs"
+>
+  <div class="page-hero wrap">
+    <h1>Docs</h1>
+    <p>Short guides for tenants and anyone checking an evidence package.</p>
+  </div>
+
+  <section class="section section--tight wrap">
+    <div class="docs-index">
+      {
+        docs.map((doc) => (
+          <a href={`/docs/${doc.id}`}>
+            <h2>{doc.data.title}</h2>
+            <p>{doc.data.description}</p>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>

@@ -4,6 +4,17 @@
       "eas": {
         "projectId": "29808f3a-229f-4614-99ba-9d48964a883e"
       }
+    },
+    "owner": "logvols-team",
+    "slug": "rtbuddy",
+    "android": {
+      "package": "ca.rtbuddy"
+    },
+    "ios": {
+      "bundleIdentifier": "ca.rtbuddy",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     }
   }
 }
