@@ -46,7 +46,9 @@ import { NodeFileSystem, nodeFetch } from './node-fs';
 import { getPassphrase } from './prompt';
 
 const fs = new NodeFileSystem();
-const VERSION = '0.1.0';
+// Replaced at build time with the version in package.json (see build.mjs).
+declare const __RTB_VERSION__: string;
+const VERSION = __RTB_VERSION__;
 
 interface GlobalOpts {
   case?: string;

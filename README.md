@@ -139,6 +139,8 @@ Every exported package has a `verification/` folder and a `Verification-Appendix
 | `docs/case-folder-format.md` | The open case folder and package formats. |
 | `docs/architecture.md` | Design decisions, library spikes, and plans for later milestones. |
 | `docs/hosting.md` | Where to host `apps/web` (Cloudflare Pages recommended). |
+| `docs/releasing.md` | How the CLI is versioned with Changesets and published to npm. |
+| `.changeset/` | Pending changelog entries for the CLI (`pnpm changeset`). |
 | `AGENTS.md`, `docs/agent-collaboration.md` | Instructions for coding agents, and the team board they use to share discoveries and claims. |
 
 ## Development

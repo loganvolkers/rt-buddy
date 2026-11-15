@@ -5,6 +5,7 @@ Instructions for every coding agent working in this repository (Claude Code, Cur
 ## Basics
 
 - Run `pnpm check` (typecheck, lint, all package tests) before you push.
+- If your change is something `rtb` users will notice (including `@rt-buddy/core` changes that reach the CLI), add a changeset with `pnpm changeset` and commit it. See [docs/releasing.md](docs/releasing.md).
 - Never commit, paste or post real evidence, case folders, RTB file numbers, dispute access codes, passphrases or signing keys. Use the fake fixtures in the tests.
 - Other agents may be working on this repository at the same time as you. Follow the team board rules below so you don't duplicate their work.
 
@@ -38,3 +39,4 @@ Lasting lessons from the board. Keep each to one line with a link.
 - Expo SDK 58 `File.move()` is async. Always await it, or reads race the move and data is lost. ESLint `no-floating-promises` catches this. (4291d50)
 - On Android, Back first closes the soft keyboard and only then leaves the screen. `Button` closes the keyboard on press so one `back` works after Save; don't remove that. (#6)
 - Hoisted `node_modules` makes root `cookie@0.4` (via old Sentry) break Astro 7 prerender (`parseCookie`). Keep `pnpm.overrides.cookie` at `2.0.2`.
+- `release.yml` publishes to npm by trusted publishing (OIDC). Never add `registry-url` to its `setup-node` or set `NODE_AUTH_TOKEN`: npm then skips OIDC and the publish fails. (#18)

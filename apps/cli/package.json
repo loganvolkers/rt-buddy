@@ -1,18 +1,43 @@
 {
   "name": "@rt-buddy/cli",
   "version": "0.1.0",
-  "private": true,
-  "type": "module",
+  "description": "Build a BC Residential Tenancy Branch (RTB) evidence package from a folder of files, with SHA-256 fingerprints, signed records and OpenTimestamps proofs.",
   "license": "MIT",
-  "description": "Command-line RT Buddy: build a BC RTB evidence package from a folder of files.",
+  "keywords": [
+    "rtb",
+    "residential-tenancy",
+    "british-columbia",
+    "tenant",
+    "evidence",
+    "opentimestamps",
+    "cli"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/loganvolkers/rt-buddy.git",
+    "directory": "apps/cli"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "bin": {
     "rtb": "./dist/rtb.cjs"
+  },
+  "files": [
+    "dist/rtb.cjs",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "node build.mjs",
     "test": "node build.mjs && vitest run",
     "typecheck": "tsc -p tsconfig.json",
-    "test:bats": "node build.mjs && bats test/bats"
+    "test:bats": "node build.mjs && bats test/bats",
+    "prepack": "node build.mjs"
   },
   "devDependencies": {
     "@types/node": "24.10.1",
@@ -26,9 +51,5 @@
     "bats-assert": "2.2.4",
     "axe-core": "4.11.0",
     "playwright": "1.63.0"
-  },
-  "files": [
-    "dist/rtb.cjs",
-    "README.md"
-  ]
+  }
 }

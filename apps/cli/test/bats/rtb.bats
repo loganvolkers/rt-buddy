@@ -25,7 +25,7 @@ setup() {
 @test "installed rtb prints version and help" {
   run rtb --version
   assert_success
-  assert_output "0.1.0"
+  assert_output "$(node -p "require('$CLI_DIR/package.json').version")"
   run rtb --help
   assert_success
   assert_output --partial "Not legal advice"
