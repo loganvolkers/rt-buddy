@@ -38,10 +38,7 @@
     },
     "pnpm-workspace": {
       "js-workspace:.": {
-        "failing": {
-          "toolchain-aligned": 5
-        },
-        "level": "silver"
+        "level": "gold"
       }
     },
     "repo-hygiene": {
