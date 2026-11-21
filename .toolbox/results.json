@@ -12,6 +12,24 @@
       "doc:README.md": {
         "level": "bronze"
       },
+      "doc:SECURITY.md": {
+        "level": "bronze"
+      },
+      "doc:apps/web/src/content/docs/case-format.md": {
+        "level": "bronze"
+      },
+      "doc:apps/web/src/content/docs/cli.md": {
+        "level": "bronze"
+      },
+      "doc:apps/web/src/content/docs/getting-started.md": {
+        "level": "bronze"
+      },
+      "doc:apps/web/src/content/docs/privacy.md": {
+        "level": "bronze"
+      },
+      "doc:apps/web/src/content/docs/verifying-proofs.md": {
+        "level": "bronze"
+      },
       "doc:docs/agent-collaboration.md": {
         "level": "bronze"
       },
@@ -30,10 +48,7 @@
     },
     "expo-app": {
       "expo-app:apps/mobile": {
-        "failing": {
-          "single-canonical-eas": 1
-        },
-        "level": "none"
+        "level": "gold"
       }
     },
     "pnpm-workspace": {
@@ -43,10 +58,7 @@
     },
     "repo-hygiene": {
       "repository:loganvolkers/rt-buddy": {
-        "failing": {
-          "owners-are-teams": 1
-        },
-        "level": "bronze"
+        "level": "silver"
       }
     }
   }
