@@ -1,12 +1,11 @@
 # Toolbox repo portal ratchet (D69 / first-customer path).
 # Scores .toolbox/ against committed .toolbox/results.json.
 #
-# Pin: commit SHA on toolbox main until the v0.1.0 tag exists (distribution
-# handoff is provisional). When https://github.com/loganvolkers/toolbox/releases/tag/v0.1.0
-# is live, switch to:
-#   uses: loganvolkers/toolbox/actions/report@v0.1.0
-#   with:
-#     toolbox-version: "0.1.0"
+# Pin: loganvolkers/toolbox/actions/report@v0.1.0 (tag → commit c47db54).
+# Release installers may still be building; if this job fails downloading
+# binaries, wait for https://github.com/loganvolkers/toolbox/releases/tag/v0.1.0
+# to list assets, or temporarily clear toolbox-version so the action builds
+# from the tagged sources instead.
 name: toolbox
 
 on:
@@ -35,8 +34,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      # TODO(v0.1.0): replace SHA pin with @v0.1.0 and set toolbox-version: "0.1.0"
-      - uses: loganvolkers/toolbox/actions/report@fc726e2d056dc8290d8f7951eba91948aa2a7315
+      - uses: loganvolkers/toolbox/actions/report@v0.1.0
         with:
           mode: ${{ inputs.mode || 'ci' }}
-          # toolbox-version: "0.1.0"  # enable when the GitHub release exists
+          toolbox-version: "0.1.0"
