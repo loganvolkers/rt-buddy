@@ -1,16 +1,20 @@
 # Toolbox repo portal ratchet (D69 / first-customer path).
 # Scores .toolbox/ against committed .toolbox/results.json.
 #
-# Pin: loganvolkers/toolbox/actions/report@v0.1.0 (tag → c47db54).
+# WORKAROUND (private toolbox): GitHub Actions cannot resolve
+#   uses: loganvolkers/toolbox/actions/report@v0.1.0
+# from this private repo ("repository not found"). Until toolbox is public
+# or Logan adds a read token:
+#   - This workflow uses ./.github/actions/toolbox-report (vendored).
+#   - Set repo secret TOOLBOX_GITHUB_TOKEN (contents:read on toolbox) to
+#     actually run the ratchet in CI.
+#   - Without the secret, the job skips with a warning (exit 0) so other
+#     checks stay green; local `toolbox report` remains the source of truth.
 #
-# Caveats while both repos are private:
-# - GitHub Actions must be able to resolve `loganvolkers/toolbox` (or the
-#   job fails with "repository not found"). That needs toolbox public, or a
-#   PAT/fine-grained token with contents:read on toolbox stored as a secret
-#   and wired for action checkout — not just GITHUB_TOKEN from this repo.
-# - toolbox-version downloads Release assets; those may still be publishing.
-#   Clear toolbox-version to build from the tagged sources once the action
-#   repo is reachable.
+# Production pin (when toolbox is public / token wired for upstream action):
+#   uses: loganvolkers/toolbox/actions/report@v0.1.0
+#   with:
+#     toolbox-version: "0.1.0"
 name: toolbox
 
 on:
@@ -39,11 +43,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: loganvolkers/toolbox/actions/report@v0.1.0
+      - uses: ./.github/actions/toolbox-report
         with:
           mode: ${{ inputs.mode || 'ci' }}
-          # Prefer released binaries once
-          # https://github.com/loganvolkers/toolbox/releases/tag/v0.1.0 lists assets.
-          # Until the action repo is readable from this workflow, this step fails
-          # before download/build anyway ("repository not found").
+          toolbox-ref: v0.1.0
           toolbox-version: "0.1.0"
+          toolbox-token: ${{ secrets.TOOLBOX_GITHUB_TOKEN }}

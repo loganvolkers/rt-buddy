@@ -1,0 +1,171 @@
+# Temporary first-customer workaround while loganvolkers/toolbox is private.
+# GitHub cannot resolve `uses: loganvolkers/toolbox/actions/report@…` from
+# another private repo with this repo's GITHUB_TOKEN alone.
+#
+# Production consumers should either:
+#   - make toolbox public and use loganvolkers/toolbox/actions/report@v0.1.0, or
+#   - store a PAT/fine-grained token with contents:read on toolbox as
+#     TOOLBOX_GITHUB_TOKEN and keep this local action (or teach upstream
+#     actions/report the same token pattern).
+#
+# Without TOOLBOX_GITHUB_TOKEN this action skips (exit 0) so other CI stays green.
+name: Toolbox report (local workaround)
+description: >-
+  Run toolbox report using a checked-out private toolbox repo when
+  TOOLBOX_GITHUB_TOKEN is set; otherwise skip with a warning.
+
+inputs:
+  working-directory:
+    description: Checkout to score
+    default: .
+  portal:
+    description: Portal directory
+    default: .toolbox
+  baseline:
+    description: Baseline results file (default <portal>/results.json)
+    default: ""
+  mode:
+    description: ci, check, update, or report
+    default: ci
+  skip:
+    description: Connectors to skip
+    default: ""
+  html:
+    description: Produce HTML report
+    default: "true"
+  artifact-name:
+    description: Artifact name
+    default: toolbox-report
+  toolbox-ref:
+    description: Toolbox git ref to check out (tag or SHA)
+    default: v0.1.0
+  toolbox-version:
+    description: >-
+      Released version to download when assets exist. Empty = build from the
+      checked-out sources.
+    default: "0.1.0"
+  toolbox-token:
+    description: >-
+      PAT/fine-grained token with contents:read on loganvolkers/toolbox
+      (repo secret TOOLBOX_GITHUB_TOKEN). Empty skips the job with a warning.
+    required: false
+    default: ""
+
+outputs:
+  result:
+    description: pass, regressed, skipped, …
+    value: ${{ steps.gate.outputs.result || steps.run.outputs.result }}
+  exit-code:
+    description: Exit code (0 when skipped)
+    value: ${{ steps.gate.outputs.exit-code || steps.run.outputs.exit-code }}
+  skipped:
+    description: true when TOOLBOX_GITHUB_TOKEN was missing
+    value: ${{ steps.gate.outputs.skipped }}
+
+runs:
+  using: composite
+  steps:
+    - name: Require TOOLBOX_GITHUB_TOKEN or skip
+      id: gate
+      shell: bash
+      env:
+        TOOLBOX_TOKEN: ${{ inputs.toolbox-token }}
+      run: |
+        if [[ -z "$TOOLBOX_TOKEN" ]]; then
+          {
+            echo "## Toolbox report: skipped"
+            echo
+            echo "\`TOOLBOX_GITHUB_TOKEN\` is not set. Cross-repo"
+            echo "\`uses: loganvolkers/toolbox/actions/report\` fails while toolbox is"
+            echo "**private** (\`repository not found\`)."
+            echo
+            echo "Add a fine-grained PAT with \`contents: read\` on"
+            echo "\`loganvolkers/toolbox\` as the repo secret \`TOOLBOX_GITHUB_TOKEN\`,"
+            echo "or make toolbox public and switch back to the upstream action."
+          } | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+          echo "::warning title=Toolbox report skipped::Set secret TOOLBOX_GITHUB_TOKEN (read access to loganvolkers/toolbox) or make toolbox public. Local portal + baseline still apply."
+          echo "skipped=true" >> "$GITHUB_OUTPUT"
+          echo "result=skipped" >> "$GITHUB_OUTPUT"
+          echo "exit-code=0" >> "$GITHUB_OUTPUT"
+        else
+          echo "skipped=false" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Check out toolbox
+      if: steps.gate.outputs.skipped != 'true'
+      uses: actions/checkout@v4
+      with:
+        repository: loganvolkers/toolbox
+        ref: ${{ inputs.toolbox-ref }}
+        token: ${{ inputs.toolbox-token }}
+        path: _toolbox-src
+        persist-credentials: false
+
+    - name: Try released binaries
+      id: release
+      if: steps.gate.outputs.skipped != 'true' && inputs.toolbox-version != ''
+      continue-on-error: true
+      shell: bash
+      env:
+        TOOLBOX_REPO: loganvolkers/toolbox
+        TOOLBOX_VERSION: ${{ inputs.toolbox-version }}
+        TOOLBOX_BIN: ${{ runner.temp }}/toolbox-bin
+        CURL_AUTH: ${{ inputs.toolbox-token }}
+      run: |
+        mkdir -p "$TOOLBOX_BIN"
+        helper="${RUNNER_TEMP}/curl-auth"
+        mkdir -p "$helper"
+        printf '%s\n' '#!/usr/bin/env bash' \
+          'exec /usr/bin/curl -H "Authorization: Bearer ${CURL_AUTH}" -H "Accept: application/octet-stream" "$@"' \
+          > "$helper/curl"
+        chmod +x "$helper/curl"
+        PATH="$helper:$PATH" bash "${{ github.action_path }}/install.sh"
+
+    - name: Build toolbox from checked-out sources
+      if: >-
+        steps.gate.outputs.skipped != 'true' &&
+        (inputs.toolbox-version == '' || steps.release.outcome != 'success')
+      shell: bash
+      run: |
+        src="${GITHUB_WORKSPACE}/_toolbox-src"
+        target="${RUNNER_TEMP}/toolbox-target"
+        bin="${RUNNER_TEMP}/toolbox-bin"
+        mkdir -p "$bin"
+        (cd "$src" && cargo build --locked --target-dir "$target" \
+          -p toolbox-cli -p toolbox-connector-workspace -p toolbox-connector-runner)
+        cp "$target"/debug/toolbox "$target"/debug/toolbox-connector-* "$bin/" 2>/dev/null || true
+        rm -f "$bin"/*.d
+        test -x "$bin/toolbox"
+
+    - name: Toolbox report
+      id: run
+      if: steps.gate.outputs.skipped != 'true'
+      shell: bash
+      env:
+        TOOLBOX_BIN: ${{ runner.temp }}/toolbox-bin
+        INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
+        INPUT_PORTAL: ${{ inputs.portal }}
+        INPUT_BASELINE: ${{ inputs.baseline }}
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_SKIP: ${{ inputs.skip }}
+        INPUT_HTML: ${{ inputs.html }}
+      run: bash "${{ github.action_path }}/run.sh"
+
+    - name: Upload the report
+      if: steps.gate.outputs.skipped != 'true' && always() && steps.run.outputs.report != ''
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: |
+          ${{ steps.run.outputs.report }}
+          ${{ steps.run.outputs.html }}
+          ${{ steps.run.outputs.verdict }}
+          ${{ inputs.mode == 'update' && steps.run.outputs.baseline || '' }}
+        if-no-files-found: ignore
+
+    - name: Fail on the ratchet's verdict
+      if: steps.gate.outputs.skipped != 'true' && steps.run.outputs.exit-code != '0'
+      shell: bash
+      run: |
+        echo "::error title=Toolbox report::${{ steps.run.outputs.result }} (see the job summary)"
+        exit 1
