@@ -28,6 +28,19 @@
         "level": "bronze"
       }
     },
+    "expo-app": {
+      "expo-app:apps/mobile": {
+        "failing": {
+          "single-canonical-eas": 1
+        },
+        "level": "none"
+      }
+    },
+    "pnpm-workspace": {
+      "js-workspace:.": {
+        "level": "gold"
+      }
+    },
     "repo-hygiene": {
       "repository:loganvolkers/rt-buddy": {
         "failing": {

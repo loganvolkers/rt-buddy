@@ -12,6 +12,12 @@ portal:
   owner: group:maintainers
   toolbox: "0.1"
 
+# pnpm workspace + Expo scorecards (packages/pnpm-expo @ git tag v0.1.1).
+# Requires Toolbox ≥ 0.1.1 (workspace facts js-workspace / expo-app).
+include:
+  - package: github:loganvolkers/toolbox/packages/pnpm-expo@0.1.1
+    with: {requireHoisted: true}
+
 connectors:
   - name: workspace
     package: builtin:workspace # reads the checkout; no network, no build
@@ -21,7 +27,10 @@ connectors:
       crates: false # set true in a Rust workspace for per-crate metrics
       repo: true # README, LICENSE, CODEOWNERS
       docs: ["*.md", docs/**/*.md]
-    records: [repo, doc]
+      jsWorkspace: true
+      expoApps: ["apps/*/app.json"]
+      workflows: [.github/workflows/*.y*ml]
+    records: [repo, doc, js-workspace, expo-app, workflow]
     refresh: {repo: [external_ids], doc: [external_ids]}
     freshness: {repo: 5m, doc: 5m}
 
