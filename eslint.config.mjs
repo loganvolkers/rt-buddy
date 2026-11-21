@@ -7,7 +7,22 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['**/node_modules/**', '**/dist/**', '**/storybook-static/**', '**/coverage/**', 'apps/mobile/android/**', 'apps/mobile/.expo/**', 'apps/web/.astro/**', '**/*.cjs', '**/*.astro', 'apps/mobile/metro.config.js', 'apps/mobile/jest.config.js'],
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/storybook-static/**',
+      '**/coverage/**',
+      'apps/mobile/android/**',
+      'apps/mobile/.expo/**',
+      'apps/web/.astro/**',
+      '**/*.cjs',
+      '**/*.astro',
+      'apps/mobile/metro.config.js',
+      'apps/mobile/jest.config.js',
+      // Toolbox portal (YAML fixtures/tests) and vendored shell action — not JS.
+      '.toolbox/**',
+      '.github/actions/toolbox-report/**',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
