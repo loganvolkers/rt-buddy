@@ -1,11 +1,16 @@
 # Toolbox repo portal ratchet (D69 / first-customer path).
 # Scores .toolbox/ against committed .toolbox/results.json.
 #
-# Pin: loganvolkers/toolbox/actions/report@v0.1.0 (tag → commit c47db54).
-# Release installers may still be building; if this job fails downloading
-# binaries, wait for https://github.com/loganvolkers/toolbox/releases/tag/v0.1.0
-# to list assets, or temporarily clear toolbox-version so the action builds
-# from the tagged sources instead.
+# Pin: loganvolkers/toolbox/actions/report@v0.1.0 (tag → c47db54).
+#
+# Caveats while both repos are private:
+# - GitHub Actions must be able to resolve `loganvolkers/toolbox` (or the
+#   job fails with "repository not found"). That needs toolbox public, or a
+#   PAT/fine-grained token with contents:read on toolbox stored as a secret
+#   and wired for action checkout — not just GITHUB_TOKEN from this repo.
+# - toolbox-version downloads Release assets; those may still be publishing.
+#   Clear toolbox-version to build from the tagged sources once the action
+#   repo is reachable.
 name: toolbox
 
 on:
@@ -37,4 +42,8 @@ jobs:
       - uses: loganvolkers/toolbox/actions/report@v0.1.0
         with:
           mode: ${{ inputs.mode || 'ci' }}
+          # Prefer released binaries once
+          # https://github.com/loganvolkers/toolbox/releases/tag/v0.1.0 lists assets.
+          # Until the action repo is readable from this workflow, this step fails
+          # before download/build anyway ("repository not found").
           toolbox-version: "0.1.0"

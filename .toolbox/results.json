@@ -31,11 +31,9 @@
     "repo-hygiene": {
       "repository:loganvolkers/rt-buddy": {
         "failing": {
-          "codeowners-catch-all": 0,
-          "has-codeowners": 1,
-          "owners-are-teams": 0
+          "owners-are-teams": 1
         },
-        "level": "none"
+        "level": "bronze"
       }
     }
   }

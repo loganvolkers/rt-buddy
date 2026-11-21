@@ -1,0 +1,5 @@
+# Default owners for everything. Personal repo: a user owner satisfies
+# bronze has-codeowners + silver codeowners-catch-all. Silver
+# owners-are-teams still fails without an @org/team (Toolbox product gap
+# for single-maintainer repos).
+* @loganvolkers
