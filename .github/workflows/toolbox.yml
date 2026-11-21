@@ -1,0 +1,36 @@
+# Toolbox repo portal ratchet (D69 / first-customer path).
+# Scores .toolbox/ against committed .toolbox/results.json.
+#
+# Pin: loganvolkers/toolbox/actions/report@v0.1.0 with released binaries.
+name: toolbox
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "ci, check, update or report"
+        default: update
+
+permissions:
+  contents: read
+
+concurrency:
+  group: toolbox-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  report:
+    name: Toolbox report
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: loganvolkers/toolbox/actions/report@v0.1.0
+        with:
+          mode: ${{ inputs.mode || 'ci' }}
+          toolbox-version: "0.1.0"
