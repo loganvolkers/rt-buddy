@@ -1,0 +1,42 @@
+{
+  "format": "toolbox-report/v1",
+  "portal": "rt-buddy",
+  "results": {
+    "docs": {
+      "doc:AGENTS.md": {
+        "level": "bronze"
+      },
+      "doc:CLAUDE.md": {
+        "level": "bronze"
+      },
+      "doc:README.md": {
+        "level": "bronze"
+      },
+      "doc:docs/agent-collaboration.md": {
+        "level": "bronze"
+      },
+      "doc:docs/architecture.md": {
+        "level": "bronze"
+      },
+      "doc:docs/case-folder-format.md": {
+        "level": "bronze"
+      },
+      "doc:docs/hosting.md": {
+        "level": "bronze"
+      },
+      "doc:docs/testing.md": {
+        "level": "bronze"
+      }
+    },
+    "repo-hygiene": {
+      "repository:loganvolkers/rt-buddy": {
+        "failing": {
+          "codeowners-catch-all": 0,
+          "has-codeowners": 1,
+          "owners-are-teams": 0
+        },
+        "level": "none"
+      }
+    }
+  }
+}
