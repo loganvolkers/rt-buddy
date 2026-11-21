@@ -1,15 +1,10 @@
 # Toolbox repo portal ratchet (D69 / first-customer path).
 # Scores .toolbox/ against committed .toolbox/results.json.
 #
-# Until Toolbox v0.1.1 is published (pnpm-expo + js-workspace/expo-app facts):
-# - Pin actions/report to the #25 merge commit and omit toolbox-version so CI
-#   builds binaries from that source (v0.1.0 releases lack the new facts).
-# - Seed the package install cache: `github:…@<sha>` resolves to `--branch v<sha>`,
-#   which does not exist, and `toolbox report` never runs `install` — it only
-#   checks toolbox.lock against ~/.cache/toolbox/packages/…. Empty cache →
-#   empty content hash e3b0c442… vs the committed lock.
-# Flip to actions/report@v0.1.1 + toolbox-version: "0.1.1" (+ package @0.1.1)
-# when the release handoff lands; drop the seed step.
+# Pin: loganvolkers/toolbox/actions/report@v0.1.1 with released 0.1.1 binaries
+# (js-workspace / expo-app facts + packages/pnpm-expo on tag v0.1.1).
+# `actions/report` does not run `toolbox install`; do that first so github:
+# package includes resolve against toolbox.lock.
 name: toolbox
 
 on:
@@ -39,22 +34,17 @@ jobs:
         with:
           persist-credentials: false
 
-      # Seed git package cache for pnpm-expo@e213947… (install cannot clone a bare SHA).
-      - name: Seed pnpm-expo package cache
+      - name: Install Toolbox packages (pnpm-expo@0.1.1)
         env:
-          PNPM_EXPO_SHA: e21394748e4e127f11758742ffe00f544d3024a0
+          TOOLBOX_VERSION: "0.1.1"
+          TOOLBOX_BIN: ${{ runner.temp }}/toolbox-install-bin
         run: |
           set -euo pipefail
-          dest="${XDG_CACHE_HOME:-$HOME/.cache}/toolbox/packages/loganvolkers/toolbox/${PNPM_EXPO_SHA}"
-          rm -rf "$dest"
-          mkdir -p "$(dirname "$dest")"
-          git clone --filter=blob:none --no-checkout https://github.com/loganvolkers/toolbox.git "$dest"
-          git -C "$dest" fetch --depth 1 origin "$PNPM_EXPO_SHA"
-          git -C "$dest" checkout --force "$PNPM_EXPO_SHA"
-          test -f "$dest/packages/pnpm-expo/toolbox-package.yaml"
+          curl -fsSL "https://raw.githubusercontent.com/loganvolkers/toolbox/v0.1.1/scripts/install-release.sh" \
+            | bash
+          "$TOOLBOX_BIN/toolbox" install .toolbox --frozen
 
-      - uses: loganvolkers/toolbox/actions/report@e21394748e4e127f11758742ffe00f544d3024a0
+      - uses: loganvolkers/toolbox/actions/report@v0.1.1
         with:
           mode: ${{ inputs.mode || 'ci' }}
-          # Build from the action's source at e213947 (has js-workspace / expo-app).
-          # Do not set toolbox-version: "0.1.0" — those binaries lack the facts.
+          toolbox-version: "0.1.1"

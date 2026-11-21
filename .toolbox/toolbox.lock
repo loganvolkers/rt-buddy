@@ -2,6 +2,6 @@
   "connectors": {},
   "format": "toolbox-lock/v1",
   "packages": {
-    "github:loganvolkers/toolbox/packages/pnpm-expo@e21394748e4e127f11758742ffe00f544d3024a0": "5d77236b7cdaadeed9ec7b8a3ae48484aba5d71d8a7718821dd1b546e2c1f7e5"
+    "github:loganvolkers/toolbox/packages/pnpm-expo@0.1.1": "ed0c6666332a2b3a09982a3d5697f2b02b67449876b914b28c84daa3d5b38217"
   }
 }
