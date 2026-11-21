@@ -18,4 +18,3 @@ apps/mobile/storybook-snaps/
 reports/
 # Astro
 apps/web/.astro/
-_toolbox-src/

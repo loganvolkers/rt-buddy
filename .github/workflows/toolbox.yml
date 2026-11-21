@@ -1,20 +1,12 @@
 # Toolbox repo portal ratchet (D69 / first-customer path).
 # Scores .toolbox/ against committed .toolbox/results.json.
 #
-# WORKAROUND (private toolbox): GitHub Actions cannot resolve
-#   uses: loganvolkers/toolbox/actions/report@v0.1.0
-# from this private repo ("repository not found"). Until toolbox is public
-# or Logan adds a read token:
-#   - This workflow uses ./.github/actions/toolbox-report (vendored).
-#   - Set repo secret TOOLBOX_GITHUB_TOKEN (contents:read on toolbox) to
-#     actually run the ratchet in CI.
-#   - Without the secret, the job skips with a warning (exit 0) so other
-#     checks stay green; local `toolbox report` remains the source of truth.
-#
-# Production pin (when toolbox is public / token wired for upstream action):
-#   uses: loganvolkers/toolbox/actions/report@v0.1.0
-#   with:
-#     toolbox-version: "0.1.0"
+# Pin: loganvolkers/toolbox/actions/report@v0.1.0 (tag → c47db54).
+# toolbox is public, so cross-repo uses: resolves. Release installers for
+# v0.1.0 were not published yet when this landed — omit toolbox-version so
+# the action builds from the tagged sources (cached). When
+# https://github.com/loganvolkers/toolbox/releases/tag/v0.1.0 lists assets,
+# add: toolbox-version: "0.1.0"
 name: toolbox
 
 on:
@@ -43,9 +35,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: ./.github/actions/toolbox-report
+      - uses: loganvolkers/toolbox/actions/report@v0.1.0
         with:
           mode: ${{ inputs.mode || 'ci' }}
-          toolbox-ref: v0.1.0
-          toolbox-version: "0.1.0"
-          toolbox-token: ${{ secrets.TOOLBOX_GITHUB_TOKEN }}
+          # toolbox-version: "0.1.0"  # enable when Release assets exist
