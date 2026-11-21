@@ -15,8 +15,9 @@ portal:
 # pnpm workspace + Expo scorecards (packages/pnpm-expo). Needs a Toolbox binary
 # that emits js-workspace / expo-app facts (newer than 0.1.0).
 # Pin: #25 merge commit until release handoff documents v0.1.1 (tag v0.1.0 lacks this package).
-# `toolbox install` clones `--branch v<version>`; seed the package cache from this SHA for local
-# verify. Flip the pin (+ toolbox-version) when internal/pnpm-expo-release-handoff.md exists.
+# Note: `toolbox install` clones `--branch v<version>`, so a raw SHA is not fetchable; CI and
+# local verify must seed ~/.cache/toolbox/packages/… (see .github/workflows/toolbox.yml).
+# `toolbox report` does not run install — it only checks toolbox.lock against that cache.
 include:
   - package: github:loganvolkers/toolbox/packages/pnpm-expo@e21394748e4e127f11758742ffe00f544d3024a0
     with: {requireHoisted: true}
