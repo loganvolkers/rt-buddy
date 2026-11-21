@@ -14,7 +14,7 @@ RT Buddy is **local-first**. Evidence stays on your device unless you export a p
 
 ## Android preview
 
-1. Build or download a preview APK (see [Download](/download)).
+1. Build or download a preview APK (see [Download](https://rtbuddy.ca/download)).
 2. Install it on your phone (you may need to allow installs from that source).
 3. Open RT Buddy, create a case, and add photos or notes.
 4. When you are ready, stamp timestamps and export a package for USB or the [Dispute Access Site](https://dispute.rtb.gov.bc.ca/).
@@ -50,7 +50,7 @@ rtb -C ~/rtb/heat check
 rtb -C ~/rtb/heat export --zip
 ```
 
-More detail: [CLI](/docs/cli).
+More detail: [CLI](https://rtbuddy.ca/docs/cli).
 
 ## Not legal advice
 
