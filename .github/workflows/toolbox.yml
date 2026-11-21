@@ -1,12 +1,7 @@
 # Toolbox repo portal ratchet (D69 / first-customer path).
 # Scores .toolbox/ against committed .toolbox/results.json.
 #
-# Pin: loganvolkers/toolbox/actions/report@v0.1.0 (tag → c47db54).
-# toolbox is public, so cross-repo uses: resolves. Release installers for
-# v0.1.0 were not published yet when this landed — omit toolbox-version so
-# the action builds from the tagged sources (cached). When
-# https://github.com/loganvolkers/toolbox/releases/tag/v0.1.0 lists assets,
-# add: toolbox-version: "0.1.0"
+# Pin: loganvolkers/toolbox/actions/report@v0.1.0 with released binaries.
 name: toolbox
 
 on:
@@ -38,4 +33,4 @@ jobs:
       - uses: loganvolkers/toolbox/actions/report@v0.1.0
         with:
           mode: ${{ inputs.mode || 'ci' }}
-          # toolbox-version: "0.1.0"  # enable when Release assets exist
+          toolbox-version: "0.1.0"
