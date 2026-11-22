@@ -17,6 +17,24 @@ portal:
 include:
   - package: github:loganvolkers/toolbox/packages/pnpm-expo@0.1.1
     with: {requireHoisted: true}
+  # OpenSSF Scorecard kit (vendored via `toolbox vendor` from toolbox main).
+  # Requires a post-0.1.1 toolbox binary (parse: scorecard). Leave Vulnerabilities
+  # and Packaging out of the ratchet (OSV moves without repo changes; Packaging
+  # is inconclusive under --local and blocks --update/--ci); see package README.
+  - package: packages/openssf-scorecard
+    with:
+      name: openssf
+      kind: OpenSSFCheck
+      title: OpenSSF Scorecard
+      owner: group:maintainers
+      command:
+        - scorecard
+        - --local
+        - .
+        - --format
+        - json
+        - --show-details
+        - --checks=Binary-Artifacts,Dangerous-Workflow,Dependency-Update-Tool,Fuzzing,License,Pinned-Dependencies,SAST,Security-Policy,Token-Permissions
 
 connectors:
   - name: workspace
