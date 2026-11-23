@@ -40,7 +40,8 @@ with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(apk) as z:
     for name in z.namelist():
         if re.fullmatch(r"classes\d*\.dex", name):
             path = z.extract(name, tmp)
-            out = subprocess.run([dexdump, "-l", "plain", path], capture_output=True, text=True).stdout
+            # errors="replace": dex strings are Modified UTF-8, which Python's decoder can reject.
+            out = subprocess.run([dexdump, "-l", "plain", path], capture_output=True, text=True, errors="replace").stdout
             for m in re.finditer(r"Class descriptor\s*:\s*'L([^;]+);'", out):
                 classes.add(m.group(1).replace("/", "."))
 print(f"Scanned {len(classes)} classes")

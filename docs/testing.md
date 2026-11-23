@@ -118,7 +118,13 @@ Pull-request Android runs skip the `slow`-tagged on-device self-test (scrypt). T
 An Android run used to cost about 35 minutes per push (20 to build the APK, 15 for the flows in a row), and cloud agent sessions have no emulator, so fixing a flow by trial and error could take a day. Now:
 
 - **Before you push**, `pnpm check` (and CI) runs `pnpm check:flows`. It checks in about a second that every text and test id the flows look for still exists in the app. If you rename a button or change a heading, update the flow in the same commit. Lines about other apps' screens are marked `# selector-check: ignore (<why>)`.
-- **The APK is cached** by a hash of everything that goes into it. A push that changes only flows or e2e scripts skips the build. Pull requests build only the emulator's ABI (x86_64); `main` also builds arm64 for real phones.
+- **The APK comes from the fastest safe source** (`.github/actions/build-apk`; the job summary says which one was used and how long it took):
+  1. *Reused:* nothing that goes into the APK changed (only flows, e2e scripts, stories, tests or docs), so the last APK is used as is.
+  2. *Repacked (about a minute):* only JS changed. The native part is identified by its native fingerprint (`node apps/mobile/e2e/native-fingerprint.mjs`; add `--sources` to see what goes into it). A cached APK with the same fingerprint gets a freshly built JS bundle swapped in and is signed again (`apps/mobile/e2e/repack-apk.sh`). If the bundle's images changed, it falls back to 3.
+  3. *Built:* a native change (a native dependency, `app.json`, a config plugin) needs Gradle. Gradle's build cache and ccache (for the C++) reuse what they can from earlier runs; the full build without them takes about 18 minutes.
+- **Pull requests build a "fast" APK:** x86_64 only, no R8, no lint check, no dev client (`APK_MODE=fast` in `apps/mobile/e2e/build-apk.sh`). `main` and the nightly run build it the way the shipped app is built (R8 on), plus a separate arm64 APK for real phones, and the nightly run always does a full build. So if a flow passes on the PR and fails on `main`, suspect R8 (a missing keep rule).
+- **Build the APK yourself** (needs the Android SDK): `APK_MODE=fast bash apps/mobile/e2e/build-apk.sh out` (or `APK_MODE=release ABIS=arm64-v8a` for your phone).
+- **Two optional speed-ups** for repository owners. Add a `GRADLE_ENCRYPTION_KEY` secret (`openssl rand -base64 16`) to keep Gradle's configuration cache between runs (saves about 40 s per full build). Set the `ANDROID_BUILD_RUNNER` variable to a bigger runner label: this private repository's `ubuntu-latest` has 2 CPUs, and the C++ and R8 parts of a full build scale with CPUs.
 - **Flows run in parallel**, one emulator each, and all of them report. Fix every failing flow in one push.
 - **Read the job summary first.** It shows the failing step and the steps before it, not just the final screen.
 - **Re-run one flow without a build:** Actions → Android → Run workflow, pick your branch, set `flows` (e.g. `capture-and-export`) and `apk-run-id` (the id in the URL of a run that built the APK you want). The run takes a few minutes. With `gh`: `gh workflow run android.yml --ref <branch> -f flows=capture-and-export -f apk-run-id=<id>`. Use it only for flow-only changes; an app change needs a new APK, so leave `apk-run-id` empty.
@@ -128,7 +134,7 @@ An Android run used to cost about 35 minutes per push (20 to build the APK, 15 f
 1. **Confirm local + CI quality first.** Run `pnpm check`. On GitHub, the latest **CI** and **Android** runs for the branch should be green (APK permissions/trackers + Speedrun).
 2. **Get an installable APK** (pick one):
    - **EAS preview (easiest):** from `apps/mobile`, `npx eas-cli build --platform android --profile preview` (or run the **EAS build** workflow with profile `preview`). Install from the Expo link or QR code.
-   - **GitHub artifact:** download `rt-buddy.apk` from a successful Android workflow run and `adb install -r rt-buddy.apk`, or open the file on the phone.
+   - **GitHub artifact:** download the `apk-arm64-v8a` artifact from a successful Android workflow run on `main` (the `apk` artifact is x86_64, for the emulator) and `adb install -r rt-buddy.apk`, or open the file on the phone.
    - **USB / local SDK:** `cd apps/mobile && npx expo run:android` with the phone in developer mode.
 3. **Smoke the critical path on device:**
    - Diagnostics → Run self-test (must pass).

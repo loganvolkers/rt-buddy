@@ -1,6 +1,6 @@
 name: Firebase Test Lab
 
-# Runs the release APK from the Android workflow on real phones in Firebase
+# Runs the arm64 release APK from the Android workflow on real phones in Firebase
 # Test Lab: a Robo script opens Diagnostics and runs the self-test, then Robo
 # explores the app looking for crashes. Needs the secrets described in
 # docs/testing.md; without them the job is skipped.
@@ -37,8 +37,19 @@ jobs:
         run: echo "::notice::Firebase Test Lab secrets are not configured; see docs/testing.md."
       - uses: actions/checkout@v4
         if: env.HAS_KEY == 'true'
-      - uses: actions/download-artifact@v4
+      - name: Download the phone (arm64) APK
+        id: phone-apk
         if: env.HAS_KEY == 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: apk-arm64-v8a
+          path: out
+          run-id: ${{ inputs.run-id || github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Download the APK (Android runs from before the phone APK was separate)
+        if: env.HAS_KEY == 'true' && steps.phone-apk.outcome != 'success'
+        uses: actions/download-artifact@v4
         with:
           name: apk
           path: out
