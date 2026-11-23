@@ -1,0 +1,30 @@
+name: Play internal
+
+# Expo-hosted alternative to the GitHub Actions EAS build/submit workflows.
+# Builds the production AAB and submits it to the Play internal test track.
+# Requires the Google service account key assigned to ca.rtbuddy in Expo
+# credentials (docs/testing.md → Wire Expo → Play deploys).
+#
+# Run from a machine or cloud agent with EXPO_TOKEN / eas login:
+#   cd apps/mobile && npx eas-cli workflow:run play-internal.yml
+# Or trigger from the Expo dashboard → Workflows.
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  build_android:
+    name: Build Android production
+    type: build
+    params:
+      platform: android
+      profile: production
+
+  submit_android:
+    name: Submit to Play internal
+    needs: [build_android]
+    type: submit
+    params:
+      platform: android
+      profile: production
+      build_id: ${{ needs.build_android.outputs.build_id }}

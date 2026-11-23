@@ -1,0 +1,51 @@
+name: EAS submit
+
+# Submits an existing EAS Android production build to the Google Play
+# internal test track. Needs EXPO_TOKEN and a Google service account key
+# already assigned to ca.rtbuddy in Expo credentials (docs/testing.md).
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        description: EAS build id (from expo.dev or the EAS build workflow summary)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check the Expo token is set
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add the EXPO_TOKEN repository secret first (see docs/testing.md → Wire Expo → Play deploys)."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Submit to Play internal track
+        working-directory: apps/mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          npx -y eas-cli@25.3.0 submit \
+            --platform android \
+            --profile production \
+            --id "${{ inputs.build_id }}" \
+            --non-interactive
+          echo "### EAS submit started" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Build id: \`${{ inputs.build_id }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Track: internal (see apps/mobile/eas.json)" >> "$GITHUB_STEP_SUMMARY"
