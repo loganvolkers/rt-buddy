@@ -1,10 +1,14 @@
 # Toolbox repo portal ratchet (D69 / first-customer path).
 # Scores .toolbox/ against committed .toolbox/results.json.
 #
-# Pin: loganvolkers/toolbox/actions/report@v0.1.1 with released 0.1.1 binaries
-# (js-workspace / expo-app facts + packages/pnpm-expo on tag v0.1.1).
-# `actions/report` does not run `toolbox install`; do that first so github:
-# package includes resolve against toolbox.lock.
+# OpenSSF Scorecard import needs a post-0.1.1 toolbox binary (`parse: scorecard`
+# in builtin:runner). Release v0.1.1 cannot load the kit correctly. Pin the
+# report action to a toolbox main SHA and omit toolbox-version so CI builds
+# that binary (cached). Bump the SHA when a release with Scorecard ships.
+#
+# Scorecard 5.7.0 is installed via toolbox's scripts/ci-tools.sh (same pin).
+# pnpm-expo remains on the v0.1.1 package tag; openssf-scorecard is vendored
+# under .toolbox/packages/ (toolbox 0.1.1 prefixed v onto @main/@SHA).
 name: toolbox
 
 on:
@@ -24,6 +28,10 @@ concurrency:
   group: toolbox-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # toolbox main tip that carries openssf-scorecard + scorecard fitting (post v0.1.1).
+  TOOLBOX_REF: 4a48d0ba62127fbfbaed16db78e5428937a8bcb3
+
 jobs:
   report:
     name: Toolbox report
@@ -34,17 +42,17 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Toolbox packages (pnpm-expo@0.1.1)
+      - name: Install OpenSSF Scorecard 5.7.0
         env:
-          TOOLBOX_VERSION: "0.1.1"
-          TOOLBOX_BIN: ${{ runner.temp }}/toolbox-install-bin
+          TOOLBOX_REF: ${{ env.TOOLBOX_REF }}
         run: |
           set -euo pipefail
-          curl -fsSL "https://raw.githubusercontent.com/loganvolkers/toolbox/v0.1.1/scripts/install-release.sh" \
-            | bash
-          "$TOOLBOX_BIN/toolbox" install .toolbox --frozen
+          curl -fsSL "https://raw.githubusercontent.com/loganvolkers/toolbox/${TOOLBOX_REF}/scripts/ci-tools.sh" \
+            -o "${RUNNER_TEMP}/ci-tools.sh"
+          bash "${RUNNER_TEMP}/ci-tools.sh" "${RUNNER_TEMP}/tools" scorecard
+          echo "${RUNNER_TEMP}/tools" >> "$GITHUB_PATH"
 
-      - uses: loganvolkers/toolbox/actions/report@v0.1.1
+      - uses: loganvolkers/toolbox/actions/report@4a48d0ba62127fbfbaed16db78e5428937a8bcb3
         with:
           mode: ${{ inputs.mode || 'ci' }}
-          toolbox-version: "0.1.1"
+          # No toolbox-version: build binaries from the action's source (has parse: scorecard).

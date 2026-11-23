@@ -1,4 +1,13 @@
 {
+  "campaigns": {
+    "openssf-ten": {
+      "inScope": 9,
+      "measure": 32,
+      "recorded": "2026-11-22",
+      "short": 5,
+      "start": null
+    }
+  },
   "format": "toolbox-report/v1",
   "portal": "rt-buddy",
   "results": {
@@ -49,6 +58,50 @@
     "expo-app": {
       "expo-app:apps/mobile": {
         "level": "gold"
+      }
+    },
+    "openssf": {
+      "openssf:Binary-Artifacts": {
+        "failing": {
+          "ten": 1
+        },
+        "level": "none"
+      },
+      "openssf:Dangerous-Workflow": {
+        "level": "ten"
+      },
+      "openssf:Dependency-Update-Tool": {
+        "level": "ten"
+      },
+      "openssf:Fuzzing": {
+        "level": "ten"
+      },
+      "openssf:License": {
+        "failing": {
+          "ten": 1
+        },
+        "level": "none"
+      },
+      "openssf:Pinned-Dependencies": {
+        "failing": {
+          "ten": 10
+        },
+        "level": "none"
+      },
+      "openssf:SAST": {
+        "failing": {
+          "ten": 10
+        },
+        "level": "none"
+      },
+      "openssf:Security-Policy": {
+        "level": "ten"
+      },
+      "openssf:Token-Permissions": {
+        "failing": {
+          "ten": 10
+        },
+        "level": "none"
       }
     },
     "pnpm-workspace": {
