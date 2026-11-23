@@ -6,7 +6,75 @@
 export const CASE_FORMAT = 'rt-buddy/case';
 export const CASE_FORMAT_VERSION = 1;
 
-export type EvidenceKind = 'photo' | 'video' | 'audio' | 'document' | 'screenshot' | 'note' | 'link';
+export type EvidenceKind = 'photo' | 'video' | 'audio' | 'document' | 'screenshot' | 'note' | 'link' | 'message' | 'call';
+
+/** Who a piece of correspondence went between, from the tenant's side. */
+export type CorrespondenceDirection = 'to-landlord' | 'from-landlord' | 'other';
+export type CorrespondenceChannel = 'email' | 'text' | 'whatsapp' | 'call' | 'in-person' | 'letter' | 'portal' | 'other';
+export type CorrespondenceStatus = 'draft-sent' | 'sent' | 'received' | 'call-answered' | 'call-unanswered';
+
+/**
+ * Optional on any item: marks it as a message, call or letter between the
+ * tenant and the landlord, so it appears in the correspondence log.
+ */
+export interface Correspondence {
+  direction: CorrespondenceDirection;
+  channel: CorrespondenceChannel;
+  /** As the tenant names them: "Landlord", "Property manager". */
+  counterpart: string;
+  /** When it was sent, received or took place (confirmed by the tenant), not when it was added. ISO 8601. */
+  at: string;
+  status: CorrespondenceStatus;
+  /** The letter template it was written from. */
+  template?: { id: string; version: string };
+  /** Set when the tenant chose an RTB method of service (rules.service.methods key). */
+  serviceMethod?: string;
+  /** Computed from the rules when serviceMethod is set. */
+  deemedReceivedAt?: string;
+  /** For calls to the landlord's emergency contact (RTA s. 33). */
+  emergencyContact?: boolean;
+  /** Item id of the message this item proves was sent (a screenshot of the sent email, a mail receipt). */
+  proofOf?: string;
+  /** Item id of the message this one answers. */
+  inReplyTo?: string;
+}
+
+export type IssueStage = 'capture' | 'reported' | 'following-up' | 'final-notice' | 'applied' | 'served' | 'evidence' | 'hearing' | 'resolved';
+
+export interface Reminder {
+  id: string;
+  /** ISO 8601 date-time. */
+  due: string;
+  label: string;
+  done?: boolean;
+}
+
+/** The problem a case is about, from the first sign of it, before any dispute. */
+export interface CaseIssue {
+  /** An issueTypes id from the letters file, e.g. "repair". */
+  type: string;
+  /** What is wrong, in the tenant's words. Fills in letters. */
+  detail?: string;
+  startedAt: string;
+  stage: IssueStage;
+  stageHistory: { stage: IssueStage; at: string }[];
+  reminders: Reminder[];
+}
+
+/** Tenancy details used to fill in letters. Personal data, so kept in secrets.enc.json. */
+export interface TenancyDetails {
+  tenantName?: string;
+  tenantAddress?: string;
+  tenantPhone?: string;
+  landlordName?: string;
+  landlordAddress?: string;
+  landlordPhone?: string;
+  landlordEmail?: string;
+  /** The landlord gave this email address as an address for service (for example on form RTB-51). */
+  landlordEmailForService?: boolean;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+}
 
 export interface FileRef {
   /** Path relative to the case folder, using forward slashes. */
@@ -86,6 +154,8 @@ export interface EvidenceItem {
   attestations: AttestationRecord[];
   /** For kind "link": the URL that was captured. Links cannot be evidence on their own. */
   sourceUrl?: string;
+  /** Present when the item is correspondence with the landlord. */
+  correspondence?: Correspondence;
 }
 
 export interface SignerInfo {
@@ -111,6 +181,10 @@ export interface CaseManifest {
   signer: SignerInfo;
   /** True when an RTB file number / access code is stored in secrets.enc.json. */
   hasRtbDetails: boolean;
+  /** Present when the case was started from a problem ("Something's wrong") rather than an existing dispute. */
+  issue?: CaseIssue;
+  /** True when tenancy details (names, addresses) are stored in secrets.enc.json. */
+  hasTenancyDetails?: boolean;
   items: EvidenceItem[];
 }
 
@@ -118,6 +192,7 @@ export interface CaseManifest {
 export interface CaseSecrets {
   rtbFileNumber?: string;
   disputeAccessCode?: string;
+  tenancy?: TenancyDetails;
   /** secp256k1 private key (0x hex) used to sign offchain attestations. */
   signingKey: string;
 }

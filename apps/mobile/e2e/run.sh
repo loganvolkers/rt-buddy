@@ -34,13 +34,36 @@ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 
 
 # Same Maestro YAML flows; Speedrun is a drop-in runner (exclude-tags included).
 EXCLUDE_TAGS="${E2E_EXCLUDE_TAGS:-${MAESTRO_EXCLUDE_TAGS:-}}"
-TARGETS=()
-for f in "${FLOWS[@]}"; do TARGETS+=("$ROOT/apps/mobile/.maestro/${f%.yaml}.yaml"); done
-[ ${#TARGETS[@]} -eq 0 ] && TARGETS=("$ROOT/apps/mobile/.maestro")
+# Flows with a script in e2e/before/ start the way a real share does: the script
+# sends RT Buddy an Android intent (as another app would), and the flow has no
+# launchApp. They run one at a time, each right after its script.
+BEFORE_DIR="$ROOT/apps/mobile/e2e/before"
+TARGETS=(); SPECIAL=()
+for f in "${FLOWS[@]}"; do
+  n=${f%.yaml}
+  if [ -f "$BEFORE_DIR/$n.sh" ]; then SPECIAL+=("$n"); else TARGETS+=("$ROOT/apps/mobile/.maestro/$n.yaml"); fi
+done
+if [ ${#FLOWS[@]} -eq 0 ]; then
+  TARGETS=("$ROOT/apps/mobile/.maestro")
+  EXCLUDE_TAGS="${EXCLUDE_TAGS:+$EXCLUDE_TAGS,}share-intent"
+  for s in "$BEFORE_DIR"/*.sh; do [ -f "$s" ] && SPECIAL+=("$(basename "$s" .sh)"); done
+fi
 speedrun --version
-speedrun test "${TARGETS[@]}" ${EXCLUDE_TAGS:+--exclude-tags "$EXCLUDE_TAGS"} \
-  --format junit --output "$OUT/speedrun-junit.xml" --debug-output "$OUT/speedrun-debug" --flatten-debug-output
-STATUS=$?
+STATUS=0
+if [ ${#TARGETS[@]} -gt 0 ]; then
+  speedrun test "${TARGETS[@]}" ${EXCLUDE_TAGS:+--exclude-tags "$EXCLUDE_TAGS"} \
+    --format junit --output "$OUT/speedrun-junit.xml" --debug-output "$OUT/speedrun-debug" --flatten-debug-output || STATUS=1
+fi
+for n in "${SPECIAL[@]}"; do
+  echo "::group::Before $n"
+  bash "$BEFORE_DIR/$n.sh" || STATUS=1
+  echo "::endgroup::"
+  # The failure report reads speedrun-junit.xml: use it when this flow runs alone (CI runs one flow per job).
+  JUNIT="$OUT/speedrun-junit.xml"
+  [ ${#TARGETS[@]} -gt 0 ] || [ ${#SPECIAL[@]} -gt 1 ] && JUNIT="$OUT/speedrun-junit-$n.xml"
+  speedrun test "$ROOT/apps/mobile/.maestro/$n.yaml" \
+    --format junit --output "$JUNIT" --debug-output "$OUT/speedrun-debug" --flatten-debug-output || STATUS=1
+done
 
 if [ $STATUS -ne 0 ]; then
   adb exec-out screencap -p > "$OUT/screen-at-failure.png" 2>/dev/null || true

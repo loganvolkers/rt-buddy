@@ -2,10 +2,12 @@ import { zipEntries } from './backup';
 import { formatTimecode, loadCase, parseTimecode } from './case';
 import { utf8ToBytes } from './bytes';
 import { type PackageIssue, type PlannedFile, checkPackage, planPackage } from './checks';
+import { CHANNEL_LABEL, DIRECTION_LABEL, buildCorrespondenceLogDoc, serviceMethodLabel } from './correspondence';
 import { type Doc, renderHtml, renderPdf } from './docs';
 import { EVIDENCE_SCHEMA } from './eas';
 import { type FileSystemPort, joinPath, writeText } from './fs';
 import { hashingTee } from './hash';
+import { defaultLetters, letterDate, letterTime } from './letters';
 import type { AttestationRecord, CaseManifest, CaseSecrets } from './model';
 import { localDate } from './naming';
 import { defaultRules, type RtbRules } from './rules';
@@ -14,6 +16,7 @@ import { formatBytes } from './size';
 export const PACKAGE_FORMAT = 'rt-buddy/package';
 export const SUMMARY_BASENAME = '00-Digital-Evidence-Details-Summary';
 export const APPENDIX_BASENAME = 'Verification-Appendix';
+export const CORRESPONDENCE_LOG_BASENAME = '00-Correspondence-Log';
 
 const KIND_LABEL: Record<string, string> = {
   photo: 'Photo',
@@ -23,6 +26,8 @@ const KIND_LABEL: Record<string, string> = {
   screenshot: 'Screenshot',
   note: 'Written note',
   link: 'Web link',
+  message: 'Message',
+  call: 'Phone call record',
 };
 
 export interface PackageFileEntry {
@@ -40,6 +45,8 @@ export interface PackageFileEntry {
   attestation: { file: string; uid: string; signer: string };
   ots: { file?: string; status: string; bitcoin?: { height: number; merkleRoot: string }[] };
   derivedFrom?: { sha256: string; reason: string; tool: string; part?: number; partCount?: number; originalAttestation?: { file: string; uid: string } };
+  /** Present when the file is correspondence with the landlord. */
+  correspondence?: { direction: string; channel: string; at: string; status: string; serviceMethod?: string; deemedReceivedAt?: string; template?: { id: string; version: string } };
 }
 
 export interface PackageManifest {
@@ -265,6 +272,7 @@ function readmeText(manifest: CaseManifest, files: PackageFileEntry[], rules: Rt
     'WHAT IS IN THIS FOLDER',
     `- ${files.length} numbered evidence file(s), named "number-description-date".`,
     `- ${SUMMARY_BASENAME}.pdf (and .html): what each file shows and why it matters.`,
+    ...(files.some((f) => f.correspondence) ? [`- ${CORRESPONDENCE_LOG_BASENAME}.pdf (and .html): every message, letter and call with the landlord, in date order.`] : []),
     '- verification/: fingerprints, signed records and timestamp proofs, with',
     `  ${APPENDIX_BASENAME}.pdf explaining how anyone can check them.`,
     '',
@@ -404,6 +412,19 @@ export async function exportPackage(fs: FileSystemPort, root: string, opts: Expo
       attestation: { file: attFile, uid: att.uid, signer: manifest.signer.address },
       ots: { ...(otsFile ? { file: otsFile } : {}), status: att.ots.status, ...(att.ots.bitcoin ? { bitcoin: att.ots.bitcoin } : {}) },
       ...(derivedFrom ? { derivedFrom } : {}),
+      ...(p.item.correspondence
+        ? {
+            correspondence: {
+              direction: p.item.correspondence.direction,
+              channel: p.item.correspondence.channel,
+              at: p.item.correspondence.at,
+              status: p.item.correspondence.status,
+              ...(p.item.correspondence.serviceMethod ? { serviceMethod: p.item.correspondence.serviceMethod } : {}),
+              ...(p.item.correspondence.deemedReceivedAt ? { deemedReceivedAt: p.item.correspondence.deemedReceivedAt } : {}),
+              ...(p.item.correspondence.template ? { template: p.item.correspondence.template } : {}),
+            },
+          }
+        : {}),
     });
   }
 
@@ -422,6 +443,29 @@ export async function exportPackage(fs: FileSystemPort, root: string, opts: Expo
   const summary = buildSummaryDoc(manifest, entries, rules, { rtbFileNumber: opts.secrets?.rtbFileNumber, generatedAt });
   await write(`${SUMMARY_BASENAME}.pdf`, await renderPdf(summary, { createdAt: generatedAt }), true);
   await write(`${SUMMARY_BASENAME}.html`, renderHtml(summary), true);
+  const log = entries.filter((e) => e.correspondence && !(e.derivedFrom?.part && e.derivedFrom.part > 1));
+  if (log.length) {
+    const tz = manifest.timeZone;
+    const when = (iso: string) => `${letterDate(iso, tz)}, ${letterTime(iso, tz)}`;
+    const rows = [...log]
+      .sort((a, b) => a.correspondence!.at.localeCompare(b.correspondence!.at))
+      .map((e) => {
+        const c = e.correspondence!;
+        const service = c.serviceMethod ? `${serviceMethodLabel(c.serviceMethod, rules)}${c.deemedReceivedAt ? `; deemed received ${letterDate(c.deemedReceivedAt, tz)}` : ''}` : undefined;
+        return {
+          at: when(c.at),
+          direction: DIRECTION_LABEL[c.direction as keyof typeof DIRECTION_LABEL] ?? c.direction,
+          channel: CHANNEL_LABEL[c.channel as keyof typeof CHANNEL_LABEL] ?? c.channel,
+          summary: [e.title, e.description].filter(Boolean).join(' — '),
+          evidence: `Evidence ${e.seq}: ${e.fileName}`,
+          ...(service ? { service } : {}),
+        };
+      });
+    const usedTrac = log.some((e) => e.correspondence!.template && defaultLetters.templates.find((t) => t.id === e.correspondence!.template!.id)?.source.org === 'trac');
+    const doc = buildCorrespondenceLogDoc(manifest, rows, { rtbFileNumber: opts.secrets?.rtbFileNumber, generatedAt, usedTrac, rules });
+    await write(`${CORRESPONDENCE_LOG_BASENAME}.pdf`, await renderPdf(doc, { createdAt: generatedAt }), true);
+    await write(`${CORRESPONDENCE_LOG_BASENAME}.html`, renderHtml(doc), true);
+  }
   const appendix = buildAppendixDoc(manifest, entries, rules, generatedAt);
   await write(`verification/${APPENDIX_BASENAME}.pdf`, await renderPdf(appendix, { createdAt: generatedAt }));
   await write(`verification/${APPENDIX_BASENAME}.html`, renderHtml(appendix));

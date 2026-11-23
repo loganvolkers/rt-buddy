@@ -8,10 +8,13 @@ import {
   FakeCalendarNetwork,
   MemoryFileSystem,
   addEvidence,
+  addMessage,
   addNote,
+  addReminder,
   createCase,
   fromBase64,
   joinPath,
+  setStage,
   stampCase,
   unlockCase,
   updateEvidence,
@@ -34,6 +37,7 @@ export function createMemoryVault() {
   const external = new MemoryFileSystem();
   const net = new FakeCalendarNetwork(TEST_CALENDARS);
   const discarded: string[] = [];
+  const sweeps = { count: 0 };
   const vault: Vault = {
     fs: new EncryptedFileSystem(disk, key),
     key,
@@ -45,8 +49,11 @@ export function createMemoryVault() {
     discardExternal: (uri) => {
       discarded.push(uri);
     },
+    sweepSharedCache: () => {
+      sweeps.count++;
+    },
   };
-  return { vault, disk, external, net, discarded };
+  return { vault, disk, external, net, discarded, sweeps };
 }
 
 async function* jpeg(base64: string) {
@@ -132,4 +139,45 @@ export async function seedReadyCase(): Promise<SeededCase> {
   net.mine();
   await upgradeCase(vault.fs, root, vault.fetch, vault.ots);
   return { vault, caseId, itemIds: [a.id, b.id] };
+}
+
+/** A problem in progress: tenancy details filled in, a TRAC letter sent, a reply, and a check-in due. */
+export async function seedIssueCase(opts: { type?: string; stage?: 'reported' | 'final-notice' } = {}): Promise<SeededCase> {
+  const { vault } = createMemoryVault();
+  const caseId = 'c-demo00000004';
+  const root = joinPath('/cases', caseId);
+  await createCase(
+    vault.fs,
+    root,
+    {
+      title: 'Bathroom sink leaking',
+      issueType: opts.type ?? 'repair',
+      issueDetail: 'The bathroom sink leaks under the cabinet and the floor is getting soft.',
+      tenancy: {
+        tenantName: 'Sam Tenant',
+        tenantAddress: '101-123 Example St, Vancouver, BC V5V 0A0',
+        landlordName: 'Pat Landlord',
+        landlordAddress: '9 Sample Ave, Vancouver, BC V6V 0B0',
+        landlordEmail: 'landlord@example.test',
+      },
+    },
+    { key: vault.key },
+  );
+  const secrets = await unlockCase(vault.fs, root, { key: vault.key });
+  const photo = await addEvidence(
+    vault.fs,
+    root,
+    { source: jpeg(MOULD_JPEG_BASE64), originalName: 'IMG_0201.jpg', title: 'Water under the sink', description: 'Water pooled in the cabinet under the bathroom sink.', significance: 'Shows the leak I reported.', capturedAt: '2024-02-10T18:00:00Z' },
+    secrets,
+  );
+  const sent = await addMessage(
+    vault.fs,
+    root,
+    { direction: 'to-landlord', channel: 'email', at: '2024-02-10T19:00:00Z', subject: 'Repair request: Bathroom sink leaking', text: 'This letter serves as a written request for the following repair(s): the bathroom sink leaks under the cabinet.', templateId: 'trac-repairs-and-maintenance', status: 'sent' },
+    secrets,
+  );
+  const reply = await addMessage(vault.fs, root, { direction: 'from-landlord', channel: 'text', at: '2024-02-12T17:30:00Z', text: 'Thanks, I will send a plumber next week.' }, secrets);
+  await addReminder(vault.fs, root, { due: '2024-02-28T17:00:00Z', label: 'Check in: has your landlord replied about “Bathroom sink leaking”?' });
+  if (opts.stage) await setStage(vault.fs, root, opts.stage, '2024-02-29T17:00:00Z');
+  return { vault, caseId, itemIds: [photo.id, sent.id, reply.id] };
 }

@@ -46,6 +46,11 @@ export interface Vault {
   hashExternal?(uri: string): Promise<string>;
   /** Delete a temporary plain copy (camera or picker cache) once it is safely in the vault. */
   discardExternal(uri: string): void;
+  /**
+   * Delete plain copies other apps shared to RT Buddy that were never saved
+   * (the app was closed first). Called at start-up when nothing is being shared.
+   */
+  sweepSharedCache?(): void;
 }
 
 /** OpenTimestamps calendar calls go through the platform fetch. Only hashes are sent. */
@@ -77,6 +82,15 @@ export async function openVault(): Promise<Vault> {
         if (tmp.exists && tmp.uri.includes('/cache/')) tmp.delete();
       } catch {
         // Not ours to delete (for example a document provider URI).
+      }
+    },
+    sweepSharedCache: () => {
+      try {
+        // expo-sharing keeps shared files in <cacheDir>/expo-sharing.
+        const dir = new Directory(Paths.cache, 'expo-sharing');
+        if (dir.exists) dir.delete();
+      } catch {
+        // Nothing to sweep, or in use: expo-sharing also deletes them after 24 hours.
       }
     },
   };

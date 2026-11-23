@@ -2,6 +2,7 @@
   "expo": {
     "name": "RT Buddy",
     "slug": "rtbuddy",
+    "scheme": "rtbuddy",
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
@@ -47,6 +48,34 @@
           "microphonePermission": "RT Buddy records audio evidence. Recordings stay on this phone.",
           "enableBackgroundPlayback": false,
           "enableBackgroundRecording": false
+        }
+      ],
+      [
+        "expo-sharing",
+        {
+          "android": {
+            "enabled": true,
+            "singleShareMimeTypes": [
+              "text/plain",
+              "image/*",
+              "video/*",
+              "audio/*",
+              "application/pdf",
+              "message/rfc822",
+              "application/zip"
+            ],
+            "multipleShareMimeTypes": [
+              "image/*",
+              "video/*",
+              "audio/*",
+              "text/plain",
+              "application/pdf",
+              "*/*"
+            ]
+          },
+          "ios": {
+            "enabled": false
+          }
         }
       ],
       "expo-secure-store",

@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 import type { InitialState } from '@react-navigation/native';
+import { createCase } from '@rt-buddy/core';
 import { AppRoot } from '../App';
 import { expect, userEvent, within } from 'storybook/test';
-import { createMemoryVault, seedEmptyCase, seedReadyCase, seedTimelineCase } from '../testing/memory-vault';
+import { createMemoryVault, seedEmptyCase, seedIssueCase, seedReadyCase, seedTimelineCase } from '../testing/memory-vault';
 import type { Vault } from '../vault';
 
 /**
@@ -155,5 +156,58 @@ export const ItemPhotoFullScreen: Story = {
     await userEvent.click(await within(canvasElement).findByRole('button', { name: /View full screen/ }));
     // The viewer is a modal, rendered outside the story root.
     await expect(await within(canvasElement.ownerDocument.body).findByRole('button', { name: 'Close' })).toBeInTheDocument();
+  },
+};
+
+// --- Starting from a problem, and the correspondence log ----------------------
+
+const issueRoute = async (opts: Parameters<typeof seedIssueCase>[0], ...more: { name: string; params?: object }[]) => {
+  const s = await seedIssueCase(opts);
+  return { vault: s.vault, initialState: stack({ name: 'Cases' }, { name: 'Case', params: { id: s.caseId } }, ...more.map((r) => ({ ...r, params: { id: s.caseId, ...r.params } }))) };
+};
+
+export const SomethingsWrong: Story = {
+  loaders: [async () => ({ vault: createMemoryVault().vault, initialState: stack({ name: 'Cases' }, { name: 'NewIssue' }) })],
+};
+
+export const CaseListWithProblem: Story = { loaders: [async () => ({ vault: (await seedIssueCase()).vault })] };
+
+export const ProblemWaitingForLandlord: Story = { loaders: [async () => issueRoute({})] };
+
+export const ProblemFinalNoticeGiven: Story = { loaders: [async () => issueRoute({ stage: 'final-notice' })] };
+
+export const EmergencyJustStarted: Story = {
+  loaders: [
+    async () => {
+      const { vault } = createMemoryVault();
+      await createCase(vault.fs, '/cases/c-demo00000005', { title: 'Ceiling leaking', issueType: 'emergency' }, { key: vault.key });
+      return { vault, initialState: stack({ name: 'Cases' }, { name: 'Case', params: { id: 'c-demo00000005' } }) };
+    },
+  ],
+};
+
+export const PickALetter: Story = { loaders: [async () => issueRoute({}, { name: 'Compose' })] };
+
+export const TracRepairLetter: Story = { loaders: [async () => issueRoute({}, { name: 'Compose', params: { templateId: 'trac-repairs-and-maintenance' } })] };
+
+export const FinalNoticeLetter: Story = { loaders: [async () => issueRoute({}, { name: 'Compose', params: { templateId: 'rtb-final-notice' } })] };
+
+export const TenancyDetails: Story = { loaders: [async () => issueRoute({}, { name: 'Tenancy' })] };
+
+export const LogAMessage: Story = { loaders: [async () => issueRoute({}, { name: 'LogMessage' })] };
+
+export const LogAnEmergencyCall: Story = { loaders: [async () => issueRoute({ type: 'emergency' }, { name: 'LogCall', params: { emergency: true } })] };
+
+export const ShareIntoNothingShared: Story = {
+  loaders: [async () => ({ vault: createMemoryVault().vault, initialState: stack({ name: 'Cases' }, { name: 'ShareInto' }) })],
+};
+
+/** Play test: switch the repair letter to its short text-message version. */
+export const TracRepairLetterAsText: Story = {
+  ...TracRepairLetter,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement);
+    await userEvent.click(await screen.findByRole('radio', { name: 'Short text message' }));
+    await expect(await screen.findByLabelText(/^Letter preview: Hi Pat Landlord/)).toBeInTheDocument();
   },
 };

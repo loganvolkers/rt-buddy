@@ -1,4 +1,4 @@
-import defaultRulesJson from '../rules/bc-rtb.2026-1.json';
+import defaultRulesJson from '../rules/bc-rtb.2026-2.json';
 
 export interface RtbRules {
   id: string;
@@ -17,6 +17,32 @@ export interface RtbRules {
   fileName: { pattern: string; seqPad: number; maxLength: number };
   package: { summaryForm: { id: string; title: string }; landlordGetsIdenticalCopy: boolean };
   links: Record<string, string>;
+  /** Added in 2026.2: phone numbers to show in the app. */
+  contacts?: Record<string, { name: string; phones: string[]; web: string }>;
+  /** Added in 2026.2: how records may be served and when they are deemed received. */
+  service?: ServiceRules;
+}
+
+export interface ServiceMethodRule {
+  label: string;
+  /** How a letter says it, after "by": "registered mail", "attaching it to your door". */
+  phrase: string;
+  deemedReceivedDays: number;
+  /** Allowed for records in general (RTA s. 88). */
+  general: boolean;
+  /** Allowed for an application for dispute resolution (RTA s. 89(1)). */
+  disputeApplication: boolean;
+  needsAddressForService?: boolean;
+}
+
+export interface ServiceRules {
+  methods: Record<string, ServiceMethodRule>;
+  textMessageIsService: boolean;
+  noticeOfProceedingServeWithinDays: number;
+  expeditedServeWithinDays: number;
+  evidenceReceivedDaysBeforeHearing: { applicant: number; respondent: number };
+  emergencyRepairCallAttempts: number;
+  depositReturnDays: number;
 }
 
 /** Throws with a readable message if a rules file is missing fields or has the wrong types. */

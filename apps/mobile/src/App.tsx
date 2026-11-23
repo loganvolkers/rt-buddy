@@ -1,6 +1,7 @@
-import { DarkTheme, DefaultTheme, type InitialState, NavigationContainer, type NavigationContainerRefWithCurrent } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, type InitialState, NavigationContainer, type NavigationContainerRefWithCurrent, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AudioScreen, NoteScreen } from './screens/Capture';
@@ -9,8 +10,11 @@ import { CasesScreen, NewCaseScreen } from './screens/Cases';
 import { DiagnosticsScreen } from './screens/Diagnostics';
 import { ExportScreen } from './screens/Export';
 import { ItemScreen } from './screens/Item';
+import { ComposeScreen, LogCallScreen, LogMessageScreen, NewIssueScreen, TenancyScreen } from './screens/Landlord';
+import { ShareIntoScreen } from './screens/ShareInto';
 import { AboutScreen, BackupScreen, RtbDetailsScreen } from './screens/Settings';
-import { VaultProvider } from './state';
+import { useShareInbox } from './share-inbox';
+import { VaultProvider, useVault } from './state';
 import type { Vault } from './vault';
 import { Busy, Screen, useColors } from './ui';
 
@@ -26,7 +30,32 @@ export type RootStack = {
   Backup: { id?: string };
   About: undefined;
   Diagnostics: undefined;
+  NewIssue: undefined;
+  Tenancy: { id: string };
+  Compose: { id: string; templateId?: string };
+  LogMessage: { id: string };
+  LogCall: { id: string; emergency?: boolean };
+  ShareInto: undefined;
 };
+
+/** When another app shares something to RT Buddy, open the screen that files it into a case. */
+function ShareListener({ navigation, ready }: { navigation: NavigationContainerRefWithCurrent<RootStack>; ready: boolean }) {
+  // Each share produces a new payload list (the same length or not), so react to the list itself.
+  const { sharedPayloads } = useShareInbox();
+  const vault = useVault();
+  const swept = useRef(false);
+  useEffect(() => {
+    // At start-up with nothing being shared, any shared files left in the cache were never saved.
+    if (swept.current) return;
+    swept.current = true;
+    if (sharedPayloads.length === 0) vault.sweepSharedCache?.();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!ready || sharedPayloads.length === 0) return;
+    if (navigation.getCurrentRoute()?.name !== 'ShareInto') navigation.navigate('ShareInto');
+  }, [ready, sharedPayloads, navigation]);
+  return null;
+}
 
 const Stack = createNativeStackNavigator<RootStack>();
 
@@ -51,6 +80,9 @@ export function AppRoot({
   // Every screen shows its own large title, so the header only carries the
   // back arrow. Titles are still set for screen readers and back labels.
   const plain = { headerTitle: () => null, headerShadowVisible: false } as const;
+  const ownRef = useMemo(() => createNavigationContainerRef<RootStack>(), []);
+  const ref = navigationRef ?? ownRef;
+  const [ready, setReady] = useState(false);
   return (
     <SafeAreaProvider>
       <StatusBar style={dark ? 'light' : 'dark'} />
@@ -62,7 +94,8 @@ export function AppRoot({
           </Screen>
         }
       >
-        <NavigationContainer theme={theme} {...(navigationRef ? { ref: navigationRef } : {})} {...(initialState ? { initialState } : {})}>
+        <NavigationContainer theme={theme} ref={ref} onReady={() => setReady(true)} {...(initialState ? { initialState } : {})}>
+          <ShareListener navigation={ref} ready={ready} />
           <Stack.Navigator screenOptions={{ ...plain, headerTintColor: c.fg }}>
             <Stack.Screen name="Cases" component={CasesScreen} options={{ title: 'RT Buddy', headerShown: false }} />
             <Stack.Screen name="NewCase" component={NewCaseScreen} options={{ title: 'New case' }} />
@@ -75,6 +108,12 @@ export function AppRoot({
             <Stack.Screen name="Backup" component={BackupScreen} options={{ title: 'Back up or restore' }} />
             <Stack.Screen name="About" component={AboutScreen} options={{ title: 'Privacy and help' }} />
             <Stack.Screen name="Diagnostics" component={DiagnosticsScreen} options={{ title: 'Diagnostics' }} />
+            <Stack.Screen name="NewIssue" component={NewIssueScreen} options={{ title: "Something's wrong" }} />
+            <Stack.Screen name="Tenancy" component={TenancyScreen} options={{ title: 'Your tenancy' }} />
+            <Stack.Screen name="Compose" component={ComposeScreen} options={{ title: 'Write to your landlord' }} />
+            <Stack.Screen name="LogMessage" component={LogMessageScreen} options={{ title: 'Log a message' }} />
+            <Stack.Screen name="LogCall" component={LogCallScreen} options={{ title: 'Log a phone call' }} />
+            <Stack.Screen name="ShareInto" component={ShareIntoScreen} options={{ title: 'Add to RT Buddy' }} />
           </Stack.Navigator>
         </NavigationContainer>
       </VaultProvider>

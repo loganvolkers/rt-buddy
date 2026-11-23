@@ -7,12 +7,15 @@ import {
   CASE_FORMAT,
   CASE_FORMAT_VERSION,
   type CaseManifest,
+  type CaseIssue,
   type CaseSecrets,
+  type Correspondence,
   type DerivedFile,
   type EvidenceItem,
   type EvidenceKind,
   type KeyPoint,
   type OtsRecord,
+  type TenancyDetails,
   extensionOf,
   guessKind,
   mediaTypeFor,
@@ -98,6 +101,25 @@ export interface CreateCaseOptions {
   rtbFileNumber?: string;
   disputeAccessCode?: string;
   rules?: RtbRules;
+  /** Start the case from a problem (an issueTypes id such as "repair"), before any dispute. */
+  issueType?: string;
+  /** What is wrong, in the tenant's words. */
+  issueDetail?: string;
+  tenancy?: TenancyDetails;
+}
+
+function cleanTenancy(t: TenancyDetails | undefined): TenancyDetails | undefined {
+  if (!t) return undefined;
+  const out: TenancyDetails = {};
+  for (const [k, v] of Object.entries(t) as [keyof TenancyDetails, unknown][]) {
+    if (typeof v === 'string' && v.trim()) (out as Record<string, unknown>)[k] = v.trim();
+    if (typeof v === 'boolean') (out as Record<string, unknown>)[k] = v;
+  }
+  return Object.keys(out).some((k) => k !== 'landlordEmailForService') ? out : undefined;
+}
+
+export function newIssue(type: string, at = nowIso(), detail?: string): CaseIssue {
+  return { type, ...(detail?.trim() ? { detail: detail.trim() } : {}), startedAt: at, stage: 'capture', stageHistory: [{ stage: 'capture', at }], reminders: [] };
 }
 
 export async function createCase(fs: FileSystemPort, root: string, opts: CreateCaseOptions, unlock: Unlock): Promise<CaseManifest> {
@@ -109,6 +131,8 @@ export async function createCase(fs: FileSystemPort, root: string, opts: CreateC
     ...(opts.rtbFileNumber ? { rtbFileNumber: opts.rtbFileNumber.trim() } : {}),
     ...(opts.disputeAccessCode ? { disputeAccessCode: opts.disputeAccessCode.trim() } : {}),
   };
+  const tenancy = cleanTenancy(opts.tenancy);
+  if (tenancy) secrets.tenancy = tenancy;
   const now = nowIso();
   const manifest: CaseManifest = {
     format: CASE_FORMAT,
@@ -121,6 +145,8 @@ export async function createCase(fs: FileSystemPort, root: string, opts: CreateC
     rules: { id: rules.id, version: rules.version },
     signer: signerInfo(signingKey),
     hasRtbDetails: Boolean(secrets.rtbFileNumber || secrets.disputeAccessCode),
+    ...(opts.issueType ? { issue: newIssue(opts.issueType, now, opts.issueDetail) } : {}),
+    ...(tenancy ? { hasTenancyDetails: true } : {}),
     items: [],
   };
   await fs.mkdirp(root);
@@ -173,6 +199,20 @@ export async function updateRtbDetails(
   return secrets;
 }
 
+/** Replace the tenancy details (names, addresses, contacts) used to fill in letters. */
+export async function updateTenancy(fs: FileSystemPort, root: string, unlock: Unlock, tenancy: TenancyDetails): Promise<CaseSecrets> {
+  const secrets = await unlockCase(fs, root, unlock);
+  const clean = cleanTenancy(tenancy);
+  if (clean) secrets.tenancy = clean;
+  else delete secrets.tenancy;
+  await writeJsonAtomic(fs, joinPath(root, SECRETS_FILE), await sealSecrets(secrets, unlock));
+  const m = await loadCase(fs, root);
+  if (clean) m.hasTenancyDetails = true;
+  else delete m.hasTenancyDetails;
+  await saveCase(fs, root, m);
+  return secrets;
+}
+
 /** Re-encrypt secrets under a new passphrase or key. */
 export async function rekeyCase(fs: FileSystemPort, root: string, from: Unlock, to: Unlock): Promise<void> {
   const secrets = await unlockCase(fs, root, from);
@@ -200,6 +240,7 @@ export interface AddEvidenceInput {
    * for example by hashing the file before and after reading it.
    */
   sha256?: string;
+  correspondence?: Correspondence;
 }
 
 function defaultTitle(name: string): string {
@@ -265,6 +306,7 @@ export async function addEvidence(fs: FileSystemPort, root: string, input: AddEv
     derived: [],
     attestations: [],
     ...(input.sourceUrl ? { sourceUrl: input.sourceUrl } : {}),
+    ...(input.correspondence ? { correspondence: { ...input.correspondence, at: new Date(input.correspondence.at).toISOString() } } : {}),
   };
   item.attestations.push(await attest(fs, root, manifest, secrets, id, { fileSha256: hex, capturedAt, description: attestedText(item) }));
   manifest.items.push(item);
@@ -276,7 +318,7 @@ export async function addEvidence(fs: FileSystemPort, root: string, input: AddEv
 export async function addNote(
   fs: FileSystemPort,
   root: string,
-  note: { title: string; text: string; significance?: string; capturedAt?: Date | string },
+  note: { title: string; text: string; significance?: string; capturedAt?: Date | string; kind?: 'note' | 'message' | 'call'; correspondence?: Correspondence; fileName?: string; description?: string },
   secrets: CaseSecrets,
 ): Promise<EvidenceItem> {
   const body = utf8ToBytes(note.text.endsWith('\n') ? note.text : `${note.text}\n`);
@@ -287,13 +329,14 @@ export async function addNote(
       source: (async function* () {
         yield body;
       })(),
-      originalName: 'note.txt',
+      originalName: note.fileName ?? 'note.txt',
       mediaType: 'text/plain',
-      kind: 'note',
+      kind: note.kind ?? 'note',
       title: note.title,
-      description: note.text.trim().split('\n')[0]!.slice(0, 200),
+      description: note.description?.trim() || note.text.trim().split('\n')[0]!.slice(0, 200),
       ...(note.significance ? { significance: note.significance } : {}),
       ...(note.capturedAt ? { capturedAt: note.capturedAt } : {}),
+      ...(note.correspondence ? { correspondence: note.correspondence } : {}),
     },
     secrets,
   );
@@ -314,6 +357,8 @@ export interface EvidencePatch {
   significance?: string;
   keyPoints?: KeyPoint[];
   kind?: EvidenceKind;
+  /** Mark an item as correspondence with the landlord, or (null) unmark it. */
+  correspondence?: Correspondence | null;
 }
 
 /** Edit the RTB details of an item. The original file and existing attestations never change. */
@@ -325,6 +370,8 @@ export async function updateEvidence(fs: FileSystemPort, root: string, ref: stri
   if (patch.significance !== undefined) item.significance = patch.significance.trim();
   if (patch.keyPoints !== undefined) item.keyPoints = validateKeyPoints(patch.keyPoints);
   if (patch.kind !== undefined) item.kind = patch.kind;
+  if (patch.correspondence === null) delete item.correspondence;
+  else if (patch.correspondence !== undefined) item.correspondence = { ...patch.correspondence, at: new Date(patch.correspondence.at).toISOString() };
   await saveCase(fs, root, m);
   return item;
 }
